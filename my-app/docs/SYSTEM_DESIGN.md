@@ -1,0 +1,283 @@
+# GroceryHunter — System Design
+
+## Continuous integration — Mission 0.2
+
+Repository-root `.github/workflows/ci.yml` runs on every push and on pull requests (opened, synchronized, or reopened), without branch/path filters. It contains one GitHub-hosted `ubuntu-latest` job named `Lint, types, tests, build`, with a 20-minute timeout. New runs cancel older runs for the same event/ref. Steps fail normally; failures are not suppressed.
+
+The workflow uses the official [checkout](https://github.com/actions/checkout) and [setup-node](https://github.com/actions/setup-node) actions at v7, a read-only contents token, and no persisted checkout credentials. Setup uses `my-app/.node-version` (26.4.0, matching the locally verified baseline), caches npm downloads keyed by `my-app/package-lock.json`, and runs shell commands from `my-app`. Node's test runner needs TypeScript stripping; locked Prisma CLI requires Node >=22.18.0. No previous version pin existed.
+
+Verification sequence:
+
+1. `npm ci`: install the committed dependency versions, including development tools.
+2. `npm run lint`: existing ESLint rules with generated-contract exclusions only.
+3. `npm run typecheck`: `next typegen && tsc --noEmit --incremental false`, so a fresh checkout does not depend on stale or absent Next.js global route declarations.
+4. `npm test`: Node's built-in runner over every `tests/*.test.mjs`, with TypeScript stripping enabled.
+5. `npm run build`: existing production Next.js build.
+
+No dependencies or lockfile versions were changed by adding npm scripts. No database services, migrations, seeding, or Prisma contract regeneration run in CI. Generated contracts are committed and the active fixture flow does not import the database runtime. `DATABASE_URL` is only required for explicitly invoked database operations; no dummy credentials or repository secrets are configured for this pipeline. Tests use controlled data rather than live grocery/geocoding APIs.
+
+The pipeline does not deploy, publish packages, upload artifacts, or modify repository files remotely. Its only configured environment value disables Next.js telemetry. Network access is still needed for GitHub actions, Node/npm downloads, and the application's pre-existing Google Fonts build downloads; CI introduces no new application API integration.
+
+Future missions must run the same commands and document results under `AGENTS.md`. Local validation is not proof of a hosted GitHub run. The first push containing the workflow must confirm Linux runner execution; requiring its status for merges is a separate repository-settings decision. Browser tests, live database/provider checks, and deployment are outside this baseline.
+
+Mission 0.2 verification (2026-11-29): a clean temporary Windows copy using Node 26.4.0/npm 11.2.0 passed `npm ci`, lint, typecheck, all 32 tests, and production build, without `.env` or `DATABASE_URL`. Route types were generated from scratch. Registry/font downloads required network-enabled retries. YAML structure and command wiring were checked locally; GitHub execution has not been observed. Existing app/test/migration/asset contents and the lockfile were preserved.
+
+The install reported existing transitive peer warnings and 30 dependency audit findings (1 low, 12 moderate, 16 high, 1 critical), plus an ESLint deprecation warning. No dependency remediation or reachability assessment was performed. Track that separately; this workflow adds the requested quality/build checks, not a new audit gate or dependency upgrades.
+
+## Maintenance update — Mission 0.1, 2026-11-29
+
+The Mission 0 findings below are a historical audit snapshot. Mission 0.1 resolves its test-loading and generated-file lint failures without changing runtime architecture or application functionality.
+
+- All 32 tests pass with `node --experimental-strip-types --test tests/*.test.mjs`; no skips or TODOs.
+- `demo-pricing.test.mjs` now loads and retains its four existing pricing/search tests, with new price/coupon validity-boundary coverage replacing obsolete distance assertions.
+- `demo-stores-route.test.mjs` replaces the removed geocoding route's tests with current exact-ZIP API coverage: matching and unknown ZIPs, leading zeros, validation, search combinations, headers/order, catalog shape, and no external fetches.
+- Provider-response, quota/auth, and distance tests are deferred until Mission 6 chooses an actual provider; they are not evidence of working geographic support.
+- ESLint ignores only generated `src/prisma/contract.d.ts` and `migrations/snapshots/**/contract.d.ts`. Runtime, application, and migration code remain checked; an in-memory deliberate application-rule violation confirmed enforcement.
+- `npm.cmd run lint` and `npx.cmd tsc --noEmit --incremental false` pass. `npm.cmd run build` passes on network-enabled retry after the sandbox could not download Google Fonts; all 10 static pages generated.
+- Existing unrelated working-tree files were preserved by SHA256 comparison. No generated files, schema, runtime, or dependencies were edited.
+
+No baseline blocker remains. Fresh font downloads still require network access, and Next.js warns about an ignored lockfile outside the repository. Browser interaction, live database/provider integration, and deployment remain unverified. Mission 1 has not started. See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for changed files and the completion record.
+
+## Mission 0: verified architecture, 2026-11-29
+
+This audit describes the working tree at commit `f31fdc0`, including pre-existing uncommitted frontend changes. These are observed baseline features, not application changes delivered by Mission 0. Paths below are relative to `my-app/` unless specified otherwise. Sections after this audit describe target requirements, not completed functionality.
+
+Assumed workload: a small guest demo with 3 stores, 15 products, and 45 price listings. Production load, live data, and browser usability were not verified.
+
+### Runtime and data flow
+
+- Next.js App Router 16.3.6, React 19.2.8, TypeScript, and Tailwind CSS 4 are declared in `package.json`. Most presentation uses custom rules in `app/globals.css`.
+- `/` and `/compare` are server wrappers around client `StoreExplorer`. They await URL parameters and default missing/malformed ZIP values to `11201`.
+- `StoreExplorer` fetches the static API and computes comparisons in the browser. No server-authoritative comparison endpoint exists.
+- Prisma uses PostgreSQL contract/runtime release-candidate packages, not a conventional `@prisma/client` setup. `src/prisma/db.ts` exists but is not imported by the active shopping pages or API.
+
+```text
+mock-data.json -> mock-stores.ts -> currentOffers
+                                      |
+                             GET /api/demo/stores
+                                      |
+                                  StoreExplorer
+                                      |
+localStorage <-> useShoppingList -> compareOffers
+                                      |
+                      item table / one-store / split results
+```
+
+### Feature inventory
+
+Implemented means present in source, with automated verification where recorded below; it does not imply browser acceptance testing.
+
+| Feature | Status | Evidence and gap |
+| --- | --- | --- |
+| Catalog search and selection | Implemented | `store-explorer.tsx` filters name/category/size and adds exact product IDs. Catalog rows omit brand and available prices. |
+| Guest list editing | Implemented | `shopping-list-panel.tsx`, `shopping-list.ts`: add/remove, merge duplicate additions, quantities 1–999, maximum 200 lines. Tests pass. |
+| Custom product matching | Implemented | Explicit product/size matching before normal comparison navigation. |
+| ZIP configuration | Partial | Five-digit input and exact-ZIP filtering only; no geocoding or radius filtering. |
+| Desktop/mobile list | Partial | Sidebar exists; mobile stacks it below content. No drawer/bottom sheet; browser usability unverified. |
+| `/compare` individual offers | Partial | `item-price-comparison.tsx` uses a scrollable table, only on the comparison page. Shows prices, quantities, differences, addresses, and coupon notes. Cards, brand, and expiration display are missing. |
+| One-store strategy | Partial | Default view shows up to three complete baskets ranked by total. No incomplete-store coverage or confirmation. |
+| Split strategy | Partial | Best per-item offers, total, and savings exist. Stop count, confirmed plan, and store-reuse tie handling are absent. |
+| `/shoppinglist` | Implemented editor | Reuses the guest panel; its home link does not preserve a non-default ZIP. |
+| `/shopping-trip` | Missing | No route, confirmed assignments, directions, checkboxes, or checklist persistence. |
+| `/login`, `/signup` | Partial UI only | `auth-form.tsx` validates input and reports preview-only status; no account/session request. |
+| `/saved` | Placeholder | Named lists and favorite stores are not connected. |
+| Comparison backend | Missing | No `POST /api/compare`; only static offer retrieval is implemented. |
+| Real grocery/location data | Missing | Google Maps packages remain installed, but no active map or geocoding integration exists. |
+
+### Reuse and persistence
+
+Reuse `StoreExplorer` loading/error/retry states, `ShoppingListPanel`, `useShoppingList`, list validation helpers, `compareOffers`, `currentOffers`, and `dollars`. `ShoppingListPanel` has an optional close callback, but no drawer currently uses it. Replace `ItemPriceComparison` presentation in Mission 2 rather than duplicating calculations.
+
+`useShoppingList` uses `useSyncExternalStore`, a module snapshot, and storage events for cross-tab updates. Browser storage failure falls back to memory for the current page lifetime. Stored lists contain ID, name, quantity, optional product ID and size, not offer prices.
+
+| State | Current behavior | Remaining work |
+| --- | --- | --- |
+| Items | localStorage key `grocery-deal-hunter:shopping-list:v1` | Preserve existing format and fallback behavior |
+| ZIP | URL query and component state | Persist preference and preserve context across all relevant navigation |
+| Coupons / strategy | Component state; reset on remount | Validated browser preferences |
+| Search query | Component state | No new persistence required |
+| Radius | Absent | Do not claim filtering until geography support exists |
+| Confirmed plan / checklist | Absent | Missions 3–4 browser state; prices remain estimates |
+
+### Actual API and mock provider
+
+`GET /api/demo/stores` is the only API route. It accepts optional `zip` and `q`, rejects malformed nonempty ZIPs and searches over 100 characters, applies exact-ZIP/search filtering, sorts stores by name, and returns `{ stores }` with `Cache-Control: no-store`. Unsupported ZIPs return an empty list. It never queries PostgreSQL.
+
+`mock-data.json` provides Fresh Basket, Budget Pantry, and Neighborhood Foods in `11201`, 15 products, 45 prices, and 6 deals. Negative IDs are intentional. Store names omit “Demo,” but page disclosures identify fictional data. A listed price is not confirmed stock.
+
+`mock-stores.ts` builds offers at module initialization with null validity bounds and a fixed observation date. `scripts/seed-demo.mjs` separately seeds the same catalog into a restricted local database with seven-day validity. Seeding does not change the active static API. No seed or migration was run during this audit.
+
+### Existing calculation semantics
+
+`currentOffers` filters active price/deal windows and selects the latest observed active price per product/location. It rejects invalid regular prices, uses the lower valid sale/regular price, and returns the lowest active coupon separately. Non-coupon fixture deals are already folded into sale prices by the adapter. Intermediate arithmetic uses cents, but returned offers use dollar numbers. Returned `validUntil` describes the price row; independent coupon expiry is not exposed.
+
+`compareOffers` matches exact product IDs, assuming each catalog ID identifies a specific package. It does not compare size strings or normalize units independently. Invalid quantities, missing offers, and invalid prices are skipped. Opted-in coupons must be finite, nonnegative, and cheaper than the ordinary price; actual retailer eligibility is not verified.
+
+- Package price becomes `Math.round(price * 100)` before quantity multiplication. Line totals, basket totals, differences, and savings are cents.
+- Returned fields: `listings` (including partial store lines), `baskets` (complete only), `bestOffers`, `missingItems`, `splitTotal`, and `savings`.
+- Complete baskets and per-item offers sort by cents then store name. Equal-price ties do not prefer stores already included in a split trip.
+- An empty or incomplete split list has null total. Savings is null without both a complete split total and complete single-store baseline.
+- Expiration is an upstream responsibility: the engine does not recheck dates. A future live adapter must supply current eligible offers on each request.
+
+### Database baseline
+
+`src/prisma/contract.prisma` defines User, UserLocation, Session, Store, StoreLocation, Product, Price, Deal, GroceryList, GroceryListItem, ProductMatch, FavoriteList, FollowedStore, and FollowedItem. Generated contracts live beside it; `prisma.config.ts` uses the contract-based PostgreSQL configuration and `DATABASE_URL`.
+
+Price fields are Decimal with observation and validity timestamps. Store and StoreLocation are separate entities; future assignments must use location IDs even though fixtures currently give both entities the same ID. GroceryListItem stores a search term and relates to products through ProductMatch, so account synchronization cannot blindly copy browser objects.
+
+Two committed migrations initialize the schema and add nullable unique `supabaseAuthId` while dropping the old password hash. Schema files and `AUTH-MIGRATION.md` do not prove a connected auth runtime or current live migration state. No trip/checklist model exists or is needed for guest browser persistence. No schema changes are authorized by this audit.
+
+### Architectural concerns and dependencies
+
+1. **Verification baseline repaired in Mission 0.1.** The audit originally found two unloadable test files and generated-file lint errors. Active offer/expiration tests now execute, current exact-ZIP behavior has dedicated route tests, and generated contracts are narrowly excluded from lint. Continue checking runtime and migration code.
+2. **Location context can diverge.** Typing a new ZIP without submitting leaves Compare using `initialZip`; global home/list links drop ZIP context. Mission 1 must distinguish typed and applied location and preserve it through navigation.
+3. **Client state is not API validation.** The stored-list parser deduplicates row IDs, but distinct row IDs may refer to the same product. Current UI-generated IDs are canonical; Mission 5 must normalize/reject duplicates and resolve identity/size from trusted products. Preserve support for negative fixture IDs.
+4. **Live data needs validation.** The client checks only that `stores` is an array. Controlled fixtures fit this assumption; future providers require validation of dates, discounts, package identity, monetary ranges, and safe-integer totals. Do not trust client prices or apply expired offers supplied directly to the engine.
+5. **Coupon preference is not eligibility.** Current metadata cannot express all retailer restrictions or separate coupon expiry. Add those guarantees and freshness information before real data is enabled.
+6. **Legacy plans conflict.** Repository-root `frontend.md` specifies exact-ZIP filtering, removal of map features, account work, and possible MySQL reconciliation. Current runtime/schema are PostgreSQL-based; active mission docs defer accounts and add future radius filtering. Follow `AGENTS.md` and assigned missions. Do not switch databases, restore maps, or implement accounts based on the older plan. Resolve real geographic/provider choices in Mission 6.
+
+For Missions 1–4, continue with fixtures and existing calculations. Mission 5 can introduce server-authoritative comparison using server-owned fixtures first; it need not wait for database or provider access. Validate bounded nonempty input lists, quantities, duplicate identities, known products, ZIP, and coupon preference. Do not silently accept a radius parameter while only exact-ZIP filtering is supported.
+
+Mission 6 depends on provider access/terms, product normalization, location lookup, geographic filtering, freshness rules, and failure handling. No new state library, caching framework, or optimization service is justified for the current small demo.
+
+### Verification — 2026-11-29
+
+Commands run from `my-app` on Node v26.4.0:
+
+| Check | Result |
+| --- | --- |
+| `node --experimental-strip-types --test tests/*.test.mjs` | 23 passed; 2 file-load failures: `demo-pricing.test.mjs` imports missing `distanceMeters`, and `location-route.test.mjs` imports missing `app/api/location/route.ts`. |
+| `npm.cmd run lint` | Failed: 12 errors and 42 warnings, all in generated Prisma declarations under `src/prisma` and migration snapshots. |
+| `npx.cmd tsc --noEmit --incremental false` | Passed. |
+
+Tests use Node's built-in runner. No `npm test` script, browser-test framework, or repository CI workflow was found. Passing checks cover list operations/parsing, auth input validation, comparisons, fixture inventory, and the demo API. Expiration assertions exist but their test file does not currently load.
+
+Not checked: browser/mobile/keyboard behavior, production build, database connectivity/migration status, deployed auth, real providers, deployment, or production load. `app/layout.tsx` downloads Google Fonts, so a fresh build can depend on network availability. These limits do not block completion of the documentation-only audit.
+
+## Target Architecture (remaining missions)
+
+Maintain separation between:
+
+- UI presentation.
+- Client-side state management.
+- Product and offer retrieval.
+- Price comparison business logic.
+- API endpoints.
+- Database access through Prisma.
+
+Use existing mock data during initial frontend development.
+
+Use the verified baseline above and preserve working components when implementing each assigned mission.
+
+## Data Persistence
+
+Target guest persistence (only grocery items currently implemented):
+
+- Product IDs and quantities.
+- ZIP code and search radius.
+- Coupon preferences.
+- Selected shopping strategy.
+- Confirmed product-to-store assignments.
+- Checklist completion states.
+
+Browser-stored prices must not be treated as authoritative.
+
+## Price Comparison Engine
+
+Reuse the existing `compareOffers` function where appropriate.
+
+Calculate monetary values using integer cents.
+
+Item total = package price × quantity
+
+Price difference = store item total − lowest eligible item total
+
+Comparison rules:
+
+- Compare identical products and package sizes.
+- Exclude expired offers.
+- Apply coupon prices only when eligibility and user preferences permit.
+- Distinguish missing prices from confirmed product unavailability.
+- Never rank incomplete baskets as complete baskets.
+
+## Single-Store Strategy
+
+Calculate the total cost of purchasing the entire grocery list from one store location.
+
+Rank complete baskets by total price.
+
+Return incomplete baskets separately with missing-product information.
+
+## Split-Store Strategy
+
+Assign each product to its cheapest eligible store location.
+
+For equal prices, prefer stores already included in the plan where possible.
+
+Calculate savings against the cheapest complete single-store basket.
+
+If no complete single-store basket exists, report savings as unavailable.
+
+Do not present an incomplete split-store basket as a complete shopping plan.
+
+## Proposed Comparison API
+
+Endpoint: `POST /api/compare`
+
+Request fields:
+
+- ZIP code.
+- Search radius only once supported; do not silently ignore it with ZIP-only filtering.
+- Product IDs.
+- Quantities.
+- Coupon preference.
+
+Response fields:
+
+- Individual product offers.
+- Complete single-store baskets.
+- Incomplete baskets.
+- Missing products.
+- Split-store assignments.
+- Estimated totals.
+- Estimated savings.
+
+The server must validate inputs, retrieve trusted offers, and calculate prices independently.
+
+## Database
+
+Existing models have been reviewed above. Reuse them and seek approval before any justified schema change.
+
+Implemented domain entities include:
+
+- Products.
+- Store locations.
+- Prices and offers.
+- Deals.
+
+The existing schema remains the source of truth; changes require justification and approval under AGENTS.md.
+
+## Data Integration
+
+Keep data providers separate from price comparison logic.
+
+Initially use mock providers. Later introduce real grocery offer and location providers.
+
+Geographic radius filtering requires reliable store coordinates and location lookup.
+
+## Testing Requirements
+
+Cover:
+
+- Quantity changes.
+- Missing prices.
+- Expired offers.
+- Coupon eligibility.
+- Equal-price offers.
+- Complete and incomplete baskets.
+- Invalid inputs.
+- Monetary calculation accuracy.
+
+## Architecture Status
+
+Missions 0 and 0.1 are complete. Mission 0.2 is implemented and locally verified, but remains IN PROGRESS until its existing acceptance criteria for hosted execution and visible PR results are observed. Maintenance and CI updates supersede the audit's historical test/lint failures and lack of a CI workflow. No application runtime code or schema was changed by these missions. Mission 1 remains unstarted.

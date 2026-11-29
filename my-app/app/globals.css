@@ -141,6 +141,16 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 .weekly-row { display: flex; justify-content: space-between; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--line); }
 .weekly-row p, .coupon-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .line-total { font-size: 18px; font-variant-numeric: tabular-nums; }
+.item-comparison { margin: 24px 0 32px; }
+.item-comparison > p { margin: 12px 0; }
+.price-table-scroll { overflow-x: auto; margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; }
+.price-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+.price-table th, .price-table td { min-width: 160px; padding: 16px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.price-table thead { background: #eeefe3; }
+.price-table small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 6px; }
+.price-table td { font-variant-numeric: tabular-nums; }
+.price-table td span { display: block; margin-top: 10px; }
+.price-table .lowest-price { background: #eeefe3; }
 .fine-print { color: var(--muted); font-size: 11px; margin: 24px 0; }
 .page-note { display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line); margin-top: 56px; padding: 32px 0; }
 .page-note > span:first-child { font-size: 48px; color: var(--red); }

@@ -25,7 +25,7 @@ test('mock catalog preserves 15 unique product IDs and 45 package prices', () =>
 test('demo milk and eggs compare by ID, quantity and sale price', () => {
   const result = compareOffers(mockStores, [item(-91000, 2), item(-91001)]);
   assert.deepEqual(result.baskets.map(basket => [basket.store.name, basket.total]), [
-    ['Demo Budget Pantry', 1087], ['Demo Neighborhood Foods', 1237], ['Demo Fresh Basket', 1297],
+    ['Budget Pantry', 1087], ['Neighborhood Foods', 1237], ['Fresh Basket', 1297],
   ]);
   assert.equal(result.splitTotal, 1017);
   assert.equal(result.savings, 70);

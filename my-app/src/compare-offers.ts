@@ -22,5 +22,5 @@ export function compareOffers(stores: DemoStore[], items: ShoppingItem[], coupon
   const splitTotal = items.length > 0 && missingItems.length === 0
     ? bestOffers.reduce((total, line) => total + line.best!.cents, 0) : null;
   const savings = splitTotal !== null && baskets.length ? baskets[0].total - splitTotal : null;
-  return { baskets, bestOffers, missingItems, splitTotal, savings };
+  return { listings, baskets, bestOffers, missingItems, splitTotal, savings };
 }

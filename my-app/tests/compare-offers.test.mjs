@@ -6,6 +6,19 @@ const item = (productId, quantity = 1) => ({ id: `product:${productId}`, product
 const offer = (productId, price, coupon = null) => ({ productId, price, coupon });
 const store = (name, products) => ({ id: name, name, products });
 
+test('side-by-side listings keep partial stores, ties, and quantity-adjusted differences', () => {
+  const stores = [store('A', [offer(1, 1.15)]), store('B', [offer(1, 1.45)]), store('C', [offer(2, 2)]), store('D', [offer(1, 1.15)])];
+  const result = compareOffers(stores, [item(1, 3), item(2)]);
+  assert.equal(result.listings.length, 4);
+  const best = result.bestOffers[0].best;
+  assert.deepEqual(result.listings.map(({ lines }) => {
+    const line = lines.find(line => line.item.productId === 1);
+    return line ? line.cents - best.cents : null;
+  }), [0, 90, null, 0]);
+  assert.equal(result.listings[0].lines[0].cents / 3, 115);
+  assert.equal(result.baskets.length, 0);
+});
+
 test('only complete baskets qualify, quantities use cents, ties sort by name', () => {
   const stores = [store('Zed', [offer(1, 1.15), offer(2, 2)]), store('Partial', [offer(1, 0.1)]), store('Alpha', [offer(1, 1.15), offer(2, 2)])];
   const result = compareOffers(stores, [item(1, 3), item(2)]);

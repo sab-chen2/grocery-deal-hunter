@@ -2,7 +2,7 @@
   "stores": [
     {
       "id": -91000,
-      "name": "Demo Fresh Basket",
+      "name": "Fresh Basket",
       "address": "10 Demo Market Lane",
       "latitude": 40.694,
       "longitude": -73.986,
@@ -10,7 +10,7 @@
     },
     {
       "id": -91001,
-      "name": "Demo Budget Pantry",
+      "name": "Budget Pantry",
       "address": "20 Demo Grocery Avenue",
       "latitude": 40.691,
       "longitude": -73.991,
@@ -18,7 +18,7 @@
     },
     {
       "id": -91002,
-      "name": "Demo Neighborhood Foods",
+      "name": "Neighborhood Foods",
       "address": "30 Demo Produce Street",
       "latitude": 40.698,
       "longitude": -73.982,

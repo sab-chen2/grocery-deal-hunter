@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useShoppingList } from './use-shopping-list';
 import ShoppingListPanel from './shopping-list-panel';
+import ItemPriceComparison from './item-price-comparison';
 import { dollars, type DemoStore, type ProductOffer } from '@/src/demo-store';
 import { compareOffers } from '@/src/compare-offers';
 
@@ -42,7 +43,8 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
   const products = Array.from(new Map(stores.flatMap(store => store.products || []).map(product => [product.productId, product])).values());
   const visibleProducts = products.filter(product => `${product.name} ${product.category} ${product.size}`.toLowerCase().includes(query.toLowerCase().trim()));
   const unmatched = items.filter(item => item.productId === undefined);
-  const { baskets, bestOffers, splitTotal, savings, missingItems } = compareOffers(stores, items, coupons);
+  const result = compareOffers(stores, items, coupons);
+  const { baskets, bestOffers, splitTotal, savings, missingItems } = result;
   const searchHref = `/?zip=${encodeURIComponent(initialZip)}`;
   const readyToCompare = items.length > 0 && unmatched.length === 0 && status === 'ready';
 
@@ -93,6 +95,7 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
         <div className="section-heading"><div><p className="eyebrow">{comparison ? '02 / FIND YOUR FAVORITE' : '01 / BUILD YOUR BASKET'}</p><h2>{comparison ? 'A good deal, your way.' : 'What’s on your list?'}</h2></div>{comparison && <Link className="text-link" href={searchHref}>Edit list ↗</Link>}</div>
         {status === 'loading' && <div className="empty-state" role="status"><span className="loading-dot" /><h3>Checking the shelves…</h3><p>Finding listed products and prices in {initialZip}.</p></div>}
         {status === 'error' && <div className="empty-state" role="alert"><h3>We couldn’t get prices just yet.</h3><p>Your list is safe. Try again in a moment.</p><button onClick={() => { setStatus('loading'); setRetry(value => value + 1); }}>Try again</button></div>}
+        {comparison && readyToCompare && <ItemPriceComparison result={result} zip={initialZip} />}
 
         {!comparison && <>
           <p className="section-description">Choose the product and size you usually buy. Or jot down an item in your list.</p>
@@ -133,7 +136,7 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
         </>}
       </div>
       <aside className="list-sidebar"><ShoppingListPanel />
-        {!comparison && <div className="compare-action"><p>{unmatched.length ? `${unmatched.length} ${unmatched.length === 1 ? 'item needs' : 'items need'} a product match` : items.length ? 'Your next good deal starts here.' : 'Add your essentials to get started.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${encodeURIComponent(initialZip)}`}>Compare {count} {count === 1 ? 'item' : 'items'} <span aria-hidden="true">→</span></Link> : <button disabled>Compare prices →</button>}</div>}
+        {!comparison && <div className="compare-action"><p>{unmatched.length ? `${unmatched.length} ${unmatched.length === 1 ? 'item needs' : 'items need'} a product match` : items.length ? 'Next: compare each item across nearby stores.' : 'Add your essentials to get started.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${encodeURIComponent(initialZip)}`}>Compare prices ({count}) <span aria-hidden="true">→</span></Link> : <button disabled>Compare prices →</button>}</div>}
       </aside>
     </div>
     <div className="page-note"><span aria-hidden="true">✳</span><p>A little less scrolling.<br /><strong>A little more saving.</strong></p><span>Plan here. Shop your way.</span></div>

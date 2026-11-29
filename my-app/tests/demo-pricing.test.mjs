@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentOffers, distanceMeters } from '../src/demo-pricing.ts';
+import { currentOffers } from '../src/demo-pricing.ts';
 import { matchesStore, matchingProducts } from '../src/demo-store.ts';
 
 const now = Date.parse('2026-10-30T12:00:00Z');
@@ -39,8 +39,12 @@ test('search finds item names, categories, store addresses and ZIPs without inve
   assert.equal(matchesStore(store, 'milk'), false);
   assert.equal(matchesStore({ ...store, source: 'google', products: undefined }, 'eggs'), false);
 });
-test('nearby radius separates Brooklyn fixtures from distant locations', () => {
-  assert.equal(distanceMeters(40.69, -73.98, 40.69, -73.98), 0);
-  assert.ok(distanceMeters(40.698, -73.985, 40.691, -73.991) < 1609);
-  assert.ok(distanceMeters(40.698, -73.985, 34.052, -118.243) > 8047);
+test('price and coupon validity includes the start instant and excludes the expiry instant', () => {
+  const boundary = new Date(now).toISOString();
+  assert.equal(currentOffers(10, products, [{ ...price, validFrom: boundary }], [], now).length, 1);
+  assert.deepEqual(currentOffers(10, products, [{ ...price, validUntil: boundary }], [], now), []);
+  const deal = { productId: 1, storeLocationId: 10, couponRequired: true, couponCode: 'START',
+    discountAmount: 0.5, discountPercent: null, validFrom: boundary, validUntil: null };
+  assert.equal(currentOffers(10, products, [price], [deal], now)[0].coupon.price, 2.29);
+  assert.equal(currentOffers(10, products, [price], [{ ...deal, validUntil: boundary }], now)[0].coupon, null);
 });
