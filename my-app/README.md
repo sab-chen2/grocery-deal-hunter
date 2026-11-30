@@ -53,7 +53,82 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. If that por
 
 Keep the terminal running while working. Saved code changes appear in the browser automatically. Press **Ctrl+C** in the terminal to stop the server.
 
+## Local demo database
+
+After configuring `DATABASE_URL` in your ignored `.env` and applying the existing
+migrations with `npx prisma db migrate`, run from `my-app`:
+
+```bash
+npm run db:seed:demo
+```
+
+This seeds the local `grocery_deal_hunter` database with 3 fictional Brooklyn
+stores in ZIP code **11201**, 15 grocery products, 45 USD price records, and 6
+weekly deals. Names, addresses, coordinates, brands, and prices are fictional
+demo fixtures, not real store offers. Five deals are ordinary sales; one yogurt
+deal requires coupon `DEMOYOGURT`. The coupon discount is not included in the
+unconditional sale price. `unitPrice` is USD per product `unit` (for example,
+per ounce or per pound), while regular and sale prices are per package.
+
+Rerunning the command updates the same demo records and refreshes offers to
+expire seven days later. It does not clear existing tables. Demo records use
+reserved negative IDs starting at -91000, brand `Demo Pantry`, and price/deal
+source `fictional-demo-v1`. Unrelated records occupying those IDs cause the
+transaction to abort. No authentication accounts are created.
+
+The command requires `psql` on PATH or PostgreSQL 18 at its standard Windows
+installation path; set `PSQL_PATH` for another installation. It refuses remote
+hosts and database names other than `grocery_deal_hunter`. Seeding only populates the database. The frontend demo reads the same catalog
+from `src/mock-data.json` and does not require PostgreSQL.
+
 ## Working on the project
+
+### Demo catalog and price comparison
+
+The homepage and /compare use GET /api/demo/stores, backed by
+`src/mock-data.json`. No database or Google API key is needed for this flow.
+Use ZIP **11201**; other ZIPs return no demo stores. Search products, add them to
+your list, and match custom items to a product and package size before comparing.
+
+The mock file lists 3 stores, 15 products with stable productId values
+(-91000 through -91014), 45 regular package prices, and 6 deals. Each product's
+prices array follows the stores array order: Fresh Basket, Budget Pantry,
+Neighborhood Foods. Prices are USD per package, not per ounce or pound.
+Deals reference storeLocationId and productId. The database seed script uses
+this same file, so product IDs remain compatible with existing browser lists.
+Static mock offers do not expire; the optional database seed applies dates.
+
+**One store** ranks only complete baskets and displays the best three.
+**Split & save** finds the cheapest offer for each product, includes quantities,
+and shows a complete total and savings against the cheapest complete basket.
+Missing products prevent a complete total. Names are display labels; comparison
+uses product IDs to avoid confusing different packages with similar names.
+Ordinary sales apply automatically. Coupon prices are opt-in and show the code
+only when that coupon reduces the selected price. Calculations use integer cents.
+
+Run the demo checks from my-app:
+
+```bash
+node --test tests/compare-offers.test.mjs tests/mock-comparison.test.mjs tests/shopping-list.test.mjs
+```
+
+### Guest shopping list
+
+Use the shopping panel on the homepage, or visit
+`/shoppinglist` for the full list page. Add any grocery item by name and quantity;
+an item does not need a known price, a discount, or a matching database product.
+Every demo product also has **Add**, including regular-price products.
+Repeated additions of the same product increase its quantity across stores.
+
+Change quantities using plus/minus or edit the number and press Enter or leave
+the field. Quantities must be whole numbers from 1 to 999; use **Remove** to delete
+an item. Guest lists persist in this browser's local storage and sync between
+the homepage panel, full list page, and browser tabs. They are not yet saved to a user
+account or PostgreSQL. If browser storage is blocked, the panel explains that the
+list only lasts for the current session. Stored lists contain names, quantities,
+and optional product/package identifiers, not stale offer prices.
+
+Run shopping-list checks with `node --test tests/shopping-list.test.mjs`.
 
 The next time you work on the app, open a terminal in `my-app` and run `npm run dev`.
 

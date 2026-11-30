@@ -1,5 +1,6 @@
-export default function ShoppingListPage() {
-  const title: string = "My Shopping List";
+import Link from 'next/link';
+import ShoppingListPanel from '../components/shopping-list-panel';
 
-  return <h1>{title}</h1>;
+export default function ShoppingListPage() {
+  return <main id="main-content" className="shopping-list-page"><Link href="/" className="text-link">← Back to the shop</Link><ShoppingListPanel /></main>;
 }
