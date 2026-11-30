@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useShoppingList } from './use-shopping-list';
 
-export default function ShoppingListPanel({ onClose }: { onClose?: () => void }) {
+export default function ShoppingListPanel({ onClose, idPrefix = "list" }: { onClose?: () => void; idPrefix?: string }) {
   const { items, canSave, addItem, setQuantity, removeItem, count } = useShoppingList();
   const [name, setName] = useState('');
   const [quantity, setQuantityInput] = useState('1');
@@ -16,12 +16,12 @@ export default function ShoppingListPanel({ onClose }: { onClose?: () => void })
       setName(''); setQuantityInput('1'); setError('');
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to add item.'); }
   }
-  return <section className="shopping-panel" aria-labelledby="shopping-panel-title">
-    <div className="shopping-panel-heading"><div><p className="eyebrow">A LITTLE PLAN FOR THE WEEK</p><h2 id="shopping-panel-title">Your shopping list</h2></div>{onClose && <button type="button" className="shopping-close" onClick={onClose} aria-label="Close shopping list">×</button>}</div>
+  return <section className="shopping-panel" aria-labelledby={`${idPrefix}-shopping-panel-title`}>
+    <div className="shopping-panel-heading"><div><p className="eyebrow">A LITTLE PLAN FOR THE WEEK</p><h2 id={`${idPrefix}-shopping-panel-title`}>Your shopping list</h2></div>{onClose && <button type="button" className="shopping-close" onClick={onClose} aria-label="Close shopping list">×</button>}</div>
     <p className="shopping-description">The essentials, the treats, the “nearly forgot.”</p>
     <form className="shopping-add-form" onSubmit={submit}>
-      <label htmlFor="shopping-item-name">Grocery item</label><input id="shopping-item-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. eggs, apples, coffee" maxLength={100} required />
-      <div className="shopping-add-actions"><label htmlFor="shopping-item-quantity">Quantity<input id="shopping-item-quantity" type="number" min={1} max={999} step={1} value={quantity} onChange={(event) => setQuantityInput(event.target.value)} required /></label><button type="submit">Add item</button></div>
+      <label htmlFor={`${idPrefix}-shopping-item-name`}>Grocery item</label><input id={`${idPrefix}-shopping-item-name`} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. eggs, apples, coffee" maxLength={100} required />
+      <div className="shopping-add-actions"><label htmlFor={`${idPrefix}-shopping-item-quantity`}>Quantity<input id={`${idPrefix}-shopping-item-quantity`} type="number" min={1} max={999} step={1} value={quantity} onChange={(event) => setQuantityInput(event.target.value)} required /></label><button type="submit">Add item</button></div>
     </form>
     {error && <p className="shopping-error" role="alert">{error}</p>}
     <p className="shopping-summary">{items.length} {items.length === 1 ? 'item' : 'items'} · {count} total units</p>

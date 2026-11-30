@@ -157,9 +157,9 @@ Modified files: `eslint.config.mjs`, `tests/demo-pricing.test.mjs`, replacement 
 Update the implementation plan with verified results and stop before Mission 1.
 ## Mission 0.2 — Continuous Integration
 
-Status: IN PROGRESS
+Status: COMPLETED
 
-Implementation and local verification complete; hosted acceptance remains pending the first push/PR run. Mission 0.1 was verified COMPLETED before execution.
+Finalized 2026-11-30 UTC: hosted push [run 46291444962](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46291444962) and PR [run 46330587227](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46330587227) both passed dependency installation, lint, TypeScript, automated tests, and production build. Both checks are visible on [PR #12](https://github.com/sab-chen2/grocery-deal-hunter/pull/12), targeting develop. Local checks were reused without repetition. Mission 1 remains NOT STARTED. The earlier review below is historical and superseded by these hosted results.
 
 Finalization review (2026-11-29): read-only GitHub CLI queries succeeded for `sab-chen2/grocery-deal-hunter`. No Actions runs were returned for branch `frontend`, and no open or closed pull requests were returned for that head branch. The local workflow is still untracked. Hosted execution and visible PR results therefore remain unverified; status stays IN PROGRESS under AGENTS.md. Reused the successful local verification above without rerunning it. No commit, push, application change, or Mission 1 work was performed. Next step: commit/push the CI changes and open a pull request, then review its hosted results before marking this mission COMPLETED.
 
@@ -187,12 +187,12 @@ Establish an automated code-quality verification pipeline using GitHub Actions b
 
 ### Acceptance Criteria
 
-- [ ] Observe automatic execution on GitHub after push/PR; triggers are configured and validated locally.
+- [x] Observed successful automatic push and PR execution, linked above.
 - [x] Failed tests, lint checks, type checks, or builds fail the job by normal step exit handling; no failure suppression is configured.
 - [x] CI does not require production databases or external grocery APIs; checks pass locally without `.env` or `DATABASE_URL`.
 - [x] Existing application functionality remains unchanged; source preservation verified.
 - [x] No credentials were added to the repository.
-- [ ] Observe CI results on a GitHub pull request after the workflow is pushed.
+- [x] Observed successful CI results on PR #12.
 
 ### Out of Scope
 
@@ -241,7 +241,7 @@ Used an isolated temporary source copy with no `.env`, pre-existing `node_module
 | `npm.cmd test` | PASS: 32 tests, zero failures/skips/TODOs |
 | `npm.cmd run build` | PASS: compiled, type-checked, generated all 10 static pages after Google Fonts network retry |
 | Source preservation | Application, tests, migrations, and assets match the initial clean-copy hashes |
-| GitHub-hosted execution | Not run: requires committing/pushing the workflow; local Windows checks do not establish Linux runner success |
+| GitHub-hosted execution | PASS: push run 46291444962 and PR run 46330587227, all steps successful on Ubuntu |
 
 Modified files: repository-root `.github/workflows/ci.yml`, `my-app/.node-version`, `my-app/package.json`, `my-app/AGENTS.md`, `my-app/docs/SYSTEM_DESIGN.md`, and this implementation plan. No dependency versions, lockfile, runtime, schema, or generated Prisma files changed.
 
@@ -255,7 +255,13 @@ Deployment, real APIs, databases/migrations, application features, and Mission 1
 
 ## Mission 1 — Grocery List Builder
 
-Status: NOT STARTED
+Status: IN PROGRESS
+
+Implementation update: added brand search, package/brand/starting-price display, an applied-ZIP notice and pending-change comparison guard, validated browser ZIP/coupon preferences, location-preserving home/list links, and a native modal mobile shopping-list drawer. Explicit URL ZIP takes precedence over the saved ZIP; missing/invalid URLs use the saved valid ZIP or 11201. Radius controls are deferred to Mission 6 rather than implying geographic filtering. Existing item storage and pricing calculations are reused.
+
+Verification: 34 automated tests pass (including two new preference-validation tests), lint passes, typecheck passes, production build passes, and diff checks pass. Browser automation host was unavailable and native-app access timed out; desktop/mobile drawer, keyboard focus, refresh persistence, and navigation still need interactive acceptance checks. Mission stays IN PROGRESS until those checks are verified. Mission 2 was not started.
+
+Modified application files: homepage/compare/list route wrappers, StoreExplorer, ShoppingListPanel, layout navigation, globals.css; added shopping-preferences.ts, use-shopping-preferences.ts, location-link.tsx, and shopping-preferences.test.mjs. No schema, backend endpoint, dependency, or price-engine changes. Suggested commit: `feat: improve grocery list discovery and shopping preferences`.
 
 Dependency: Mission 0.2
 
@@ -271,14 +277,14 @@ The API filters exact ZIP only. A radius preference must be explicitly labeled i
 
 ### Tasks
 
-- [ ] Improve ZIP code input.
-- [ ] Resolve radius preference presentation without claiming geographic filtering; actual filtering remains Mission 6.
-- [ ] Improve product search results.
-- [ ] Add product brand and available-price presentation; retain existing package size and distinguish fixture prices.
+- [x] Improve ZIP code input with applied location and pending-change feedback.
+- [x] Defer radius controls and filtering to Mission 6; explain exact-ZIP matching.
+- [x] Improve product search results with brand matching.
+- [x] Add brand, package size and starting demo prices, labeling coupon-required offers.
 - [ ] Verify add, remove, and quantity controls.
 - [ ] Verify and improve the existing desktop shopping-list sidebar only where needed.
-- [ ] Implement mobile shopping-list drawer.
-- [ ] Preserve existing grocery-list storage; add validated ZIP/coupon preferences and retain location through navigation.
+- [x] Implement mobile shopping-list drawer; interactive acceptance pending.
+- [x] Preserve existing item storage; add validated ZIP/coupon preferences and location links; interactive persistence checks pending.
 - [ ] Validate comparison prerequisites.
 - [ ] Verify navigation to `/compare`.
 
@@ -547,7 +553,9 @@ Mission 0.1 established a passing 32-test, lint, TypeScript, and production-buil
 
 ## Mission Completion Log
 
-### 2026-11-29 — Mission 0.2 implementation verified locally; hosted acceptance pending
+### 2026-11-30 UTC — Mission 0.2 completed
+
+- Hosted acceptance: push run 46291444962 and PR run 46330587227 passed; results visible on PR #12. CI implementation commit: d5fd592. No local verification repeated. The initial limitations below remain historical except that hosted execution is now verified. No merge, deployment, or Mission 1 work performed.
 
 - Prerequisite: Mission 0.1 was COMPLETED before work began.
 - Modified: `.github/workflows/ci.yml`, `my-app/.node-version`, `my-app/package.json`, `my-app/AGENTS.md`, `my-app/docs/SYSTEM_DESIGN.md`, `my-app/docs/IMPLEMENTATION_PLAN.md` (paths here relative to repository root).

@@ -1,6 +1,16 @@
 # GroceryHunter — System Design
 
+## Mission 1 implementation update
+
+Guest ZIP and coupon preferences now use `grocery-deal-hunter:preferences:v1`, validated by `shopping-preferences.ts` and exposed by `use-shopping-preferences.ts` through `useSyncExternalStore`. Storage events synchronize tabs; failed storage writes retain memory state and display a warning. A valid explicit URL ZIP overrides saved preferences; otherwise the saved ZIP (or 11201) is used after hydration. Navigation links retain applied location; draft ZIP edits disable the homepage comparison action until applied.
+
+Catalog search includes brand and displays the lowest eligible package price using existing comparison logic. Mobile uses a native modal dialog with separate form IDs and the existing shared list editor; desktop retains the sidebar. Exact-ZIP filtering remains unchanged; radius controls are deferred. No backend or schema changes.
+
+Automated verification: 34 tests, lint, typecheck, and production build pass. Browser host unavailable/native-app access timed out; responsive layout, drawer focus/Escape behavior, and navigation/refresh acceptance remain unverified. Mission 1 remains IN PROGRESS. Historical audit tables below describe the earlier baseline.
+
 ## Continuous integration — Mission 0.2
+
+Finalized 2026-11-30 UTC: hosted push run [46291444962](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46291444962) and PR run [46330587227](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46330587227) both passed all verification steps on Ubuntu. Results are visible on [PR #12](https://github.com/sab-chen2/grocery-deal-hunter/pull/12). This supersedes the earlier pending-hosted-verification notes below. Mission 0.2 is COMPLETED; Mission 1 remains unstarted. No application changes or repeated local verification were needed.
 
 Repository-root `.github/workflows/ci.yml` runs on every push and on pull requests (opened, synchronized, or reopened), without branch/path filters. It contains one GitHub-hosted `ubuntu-latest` job named `Lint, types, tests, build`, with a 20-minute timeout. New runs cancel older runs for the same event/ref. Steps fail normally; failures are not suppressed.
 
@@ -280,4 +290,4 @@ Cover:
 
 ## Architecture Status
 
-Missions 0 and 0.1 are complete. Mission 0.2 is implemented and locally verified, but remains IN PROGRESS until its existing acceptance criteria for hosted execution and visible PR results are observed. Maintenance and CI updates supersede the audit's historical test/lint failures and lack of a CI workflow. No application runtime code or schema was changed by these missions. Mission 1 remains unstarted.
+Missions 0, 0.1, and 0.2 are complete, including hosted execution and visible successful PR results. Maintenance and CI updates supersede the audit's historical test/lint failures and lack of a CI workflow. No application runtime code or schema was changed by these missions. Mission 1 remains unstarted.

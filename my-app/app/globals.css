@@ -234,3 +234,13 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
   .shopping-list-page, .account-page { padding-top: 30px; padding-bottom: 50px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } button, .button { transition: none; } }
+
+.mobile-list-button { display: none; }
+.mobile-list-drawer { border: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 0; width: 100%; max-width: 600px; max-height: 85dvh; margin: auto auto 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
+.mobile-list-drawer::backdrop { background: #203e3280; }
+.mobile-list-drawer .compare-action { position: static; padding: 20px; }
+.product-info p { font-size: 14px; }
+@media (max-width: 680px) {
+  .list-sidebar { display: none; }
+  .mobile-list-button { display: block; position: fixed; bottom: 16px; right: 20px; z-index: 3; box-shadow: 0 4px 16px #203e3233; }
+}

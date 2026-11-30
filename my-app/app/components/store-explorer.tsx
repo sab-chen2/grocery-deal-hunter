@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useShoppingPreferences } from './use-shopping-preferences';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useShoppingList } from './use-shopping-list';
@@ -9,8 +10,17 @@ import ItemPriceComparison from './item-price-comparison';
 import { dollars, type DemoStore, type ProductOffer } from '@/src/demo-store';
 import { compareOffers } from '@/src/compare-offers';
 
-export default function StoreExplorer({ comparison = false, initialZip = '11201' }: { comparison?: boolean; initialZip?: string }) {
+export default function StoreExplorer({ comparison = false, initialZip }: { comparison?: boolean; initialZip?: string }) {
+  const preferences = useShoppingPreferences();
+  if (!preferences.loaded) return <main id="main-content"><p role="status">Loading your shopping preferences…</p></main>;
+  const appliedZip = initialZip || preferences.zip;
+  return <Explorer key={appliedZip} comparison={comparison} initialZip={appliedZip} />;
+}
+
+function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip: string }) {
   const router = useRouter();
+  const preferences = useShoppingPreferences();
+  const drawer = useRef<HTMLDialogElement>(null);
   const { items, addItem, removeItem, count } = useShoppingList();
   const [zip, setZip] = useState(initialZip);
   const [stores, setStores] = useState<DemoStore[]>([]);
@@ -20,7 +30,11 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
   const [announcement, setAnnouncement] = useState('');
   const [query, setQuery] = useState('');
   const [weekly, setWeekly] = useState(false);
-  const [coupons, setCoupons] = useState(false);
+  const coupons = preferences.coupons;
+
+  useEffect(() => {
+    if (preferences.zip !== initialZip) preferences.update({ zip: initialZip });
+  }, [initialZip, preferences]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,12 +55,14 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
   }, [initialZip, retry]);
 
   const products = Array.from(new Map(stores.flatMap(store => store.products || []).map(product => [product.productId, product])).values());
-  const visibleProducts = products.filter(product => `${product.name} ${product.category} ${product.size}`.toLowerCase().includes(query.toLowerCase().trim()));
+  const visibleProducts = products.filter(product => `${product.name} ${product.brand} ${product.category} ${product.size}`.toLowerCase().includes(query.toLowerCase().trim()));
   const unmatched = items.filter(item => item.productId === undefined);
   const result = compareOffers(stores, items, coupons);
   const { baskets, bestOffers, splitTotal, savings, missingItems } = result;
   const searchHref = `/?zip=${encodeURIComponent(initialZip)}`;
-  const readyToCompare = items.length > 0 && unmatched.length === 0 && status === 'ready';
+  const pendingZip = zip !== initialZip;
+  const readyToCompare = items.length > 0 && unmatched.length === 0 && status === 'ready' && !pendingZip;
+  const compareAction = <div className="compare-action"><p>{pendingZip ? 'Apply your ZIP change before comparing.' : unmatched.length ? 'Choose a product and size for each custom item.' : items.length ? 'Next: compare each item across stores in your ZIP.' : 'Add your essentials to get started.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${initialZip}`}>Compare prices ({count})</Link> : <button disabled>Compare prices</button>}</div>;
 
   function addProduct(product: ProductOffer, quantity = 1, replaceId?: string) {
     try {
@@ -87,6 +103,9 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
       </form>
       <p id="zip-hint"><span className="demo-dot" /> Demo prices <span className="location-detail">· Try Brooklyn, 11201</span></p>
     </div>
+    <p className="section-description" role="status">Applied ZIP: <strong>{initialZip}</strong>. Stores match this ZIP exactly; distance filtering is not available.{pendingZip && ' Your ZIP change has not been applied.'}</p>
+    <label className="coupon-toggle"><input type="checkbox" checked={coupons} onChange={event => preferences.update({ coupons: event.target.checked })} /> Include prices that need a coupon</label>
+    {!preferences.canSave && <p role="status">Preferences will last for this page session because browser storage is unavailable.</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
     <p className="sr-only" role="status">{announcement}</p>
 
@@ -108,9 +127,11 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
             <p className="results-count">{visibleProducts.length} listed {visibleProducts.length === 1 ? 'essential' : 'essentials'} in {initialZip}</p>
             <div className="product-list">{visibleProducts.map(product => {
               const quantity = items.find(item => item.productId === product.productId)?.quantity;
+              const offers = compareOffers(stores, [{ id: `product:${product.productId}`, productId: product.productId, name: product.name, quantity: 1 }], coupons);
+              const best = offers.bestOffers[0]?.best;
               return <article className="product-row" key={product.productId}>
                 <span className="product-monogram" aria-hidden="true">{product.name.slice(0, 1)}</span>
-                <div className="product-info"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.size}{quantity ? ` · ${quantity} in your list` : ''}</p></div>
+                <div className="product-info"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.brand} · {product.size}{quantity ? ` · ${quantity} in your list` : ''}</p><p>{best ? `From ${dollars(best.cents / 100)} per package · Demo price${best.couponApplied ? ' · Coupon required' : ''}` : 'No price listed'}</p></div>
                 <button className="add-product" aria-label={`Add ${product.name}, ${product.size}`} onClick={() => addProduct(product)}><span aria-hidden="true">+</span> Add</button>
               </article>;
             })}</div>
@@ -120,7 +141,6 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
 
         {comparison && <>
           <div className="comparison-switch" role="group" aria-label="How to compare"><button aria-pressed={!weekly} onClick={() => setWeekly(false)}>One store<span>Your whole list, one stop</span></button><button aria-pressed={weekly} onClick={() => setWeekly(true)}>Split & save<span>Best price for each item</span></button></div>
-          <label className="coupon-toggle"><input type="checkbox" checked={coupons} onChange={event => setCoupons(event.target.checked)} /> Include prices that need a coupon</label>
           {status === 'ready' && (!items.length || unmatched.length > 0 ? <div className="empty-state"><h3>{items.length ? 'Let’s finish your list first.' : 'A great shop starts with a list.'}</h3><p>{items.length ? 'Choose an exact product and size for each item before comparing.' : 'Add a few essentials to find your best basket.'}</p><Link className="button" href={searchHref}>Build my list →</Link></div> : weekly ? <>
             <p className="section-description">These prices may mean visiting more than one store. Quantities are included in each total.</p>
             <div className="basket-card"><div className="basket-total"><h3>Split shopping total</h3><strong>{splitTotal === null ? 'Incomplete list' : dollars(splitTotal / 100)}</strong></div>
@@ -136,9 +156,15 @@ export default function StoreExplorer({ comparison = false, initialZip = '11201'
         </>}
       </div>
       <aside className="list-sidebar"><ShoppingListPanel />
-        {!comparison && <div className="compare-action"><p>{unmatched.length ? `${unmatched.length} ${unmatched.length === 1 ? 'item needs' : 'items need'} a product match` : items.length ? 'Next: compare each item across nearby stores.' : 'Add your essentials to get started.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${encodeURIComponent(initialZip)}`}>Compare prices ({count}) <span aria-hidden="true">→</span></Link> : <button disabled>Compare prices →</button>}</div>}
+        {!comparison && compareAction}
       </aside>
     </div>
+    <button className="mobile-list-button" onClick={() => drawer.current?.showModal()}>View list · {count} units</button>
+    <dialog ref={drawer} className="mobile-list-drawer" aria-label="Your shopping list" onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>
+      <ShoppingListPanel idPrefix="drawer" onClose={() => drawer.current?.close()} />
+      {!comparison && compareAction}
+      {unmatched.length > 0 && <button onClick={() => drawer.current?.close()}>Return to product matching</button>}
+    </dialog>
     <div className="page-note"><span aria-hidden="true">✳</span><p>A little less scrolling.<br /><strong>A little more saving.</strong></p><span>Plan here. Shop your way.</span></div>
   </main>;
 }
