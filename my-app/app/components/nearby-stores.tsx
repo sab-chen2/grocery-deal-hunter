@@ -1,33 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import type { NearbyStore } from '@/src/store-discovery';
 
-export default function NearbyStores({ zip, radius }: { zip: string; radius: number }) {
-  const [result, setResult] = useState<{ stores: NearbyStore[]; truncated: boolean; omitted: number } | null>(null);
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(`/api/stores?zip=${encodeURIComponent(zip)}&radius=${radius}`, { signal: controller.signal });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Unable to load nearby stores.');
-        if (!Array.isArray(data.stores)) throw new Error('Unable to read nearby stores.');
-        if (!controller.signal.aborted) setResult(data);
-      } catch (failure) {
-        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Unable to load nearby stores.');
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [zip, radius, retry]);
+export default function NearbyStores({ zip, radius, result, error }: { zip: string; radius: number; result: { stores: NearbyStore[]; truncated: boolean; omitted: number } | null; error: string }) {
   return <section className="nearby-stores" aria-labelledby="nearby-title">
     <h2 id="nearby-title">Grocery stores near {zip}</h2>
-    <p>Within {radius} {radius === 1 ? 'mile' : 'miles'} of the ZIP location, measured in a straight line. These are real store locations; prices and stock are not available.</p>
+    <p>Within {radius} {radius === 1 ? 'mile' : 'miles'} of the ZIP location, measured in a straight line. These are real locations. Prices, discounts and availability shown below are simulated; actual retailer prices and stock are unknown.</p>
     {!result && !error && <p role="status">Finding nearby grocery stores…</p>}
-    {error && <div role="alert"><p>{error}</p><button onClick={() => { setError(''); setResult(null); setRetry(value => value + 1); }}>Try store search again</button></div>}
+    {error && <p role="alert">{error}</p>}
     {result && <>
       <p role="status">{result.stores.length} stores found{result.truncated ? ' · Showing a limited set of results; more stores may exist.' : ''}{result.omitted ? ` · ${result.omitted} incomplete listings omitted.` : ''}</p>
       {!result.stores.length && <p>No complete grocery store locations were found in this radius. Try a larger radius or another ZIP.</p>}

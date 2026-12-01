@@ -89,6 +89,38 @@ model Product {
   prices        Price[]
   deals         Deal[]
   followedItems FollowedItem[]
+  simulatedOffers SimulatedOffer[]
+}
+
+model PricingProfile {
+  profileId String @id
+  datasetVersion String
+  profileIndex Int
+  label String
+  offers SimulatedOffer[]
+
+  @@unique([datasetVersion, profileIndex])
+  @@check(expression: "\"profileIndex\" >= 0 AND \"profileIndex\" < 20", name: "profile_index_range")
+}
+
+model SimulatedOffer {
+  profileId String
+  productId Int
+  regularCents Int
+  saleCents Int?
+  couponCents Int?
+  couponCode String?
+  available Boolean
+  validFrom TimestamptzString?
+  validUntil TimestamptzString?
+
+  profile PricingProfile @relation(fields: [profileId], references: [profileId])
+  product Product @relation(fields: [productId], references: [productId])
+
+  @@id([profileId, productId])
+  @@index([productId])
+  @@check(expression: "\"regularCents\" >= 0 AND (\"saleCents\" IS NULL OR (\"saleCents\" >= 0 AND \"saleCents\" <= \"regularCents\")) AND (\"couponCents\" IS NULL OR (\"couponCents\" >= 0 AND \"couponCents\" <= COALESCE(\"saleCents\", \"regularCents\") AND \"couponCode\" IS NOT NULL))", name: "simulated_offer_money")
+  @@check(expression: "\"validFrom\" IS NULL OR \"validUntil\" IS NULL OR \"validFrom\" < \"validUntil\"", name: "simulated_offer_validity")
 }
 
 model GroceryList {

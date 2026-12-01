@@ -17,7 +17,7 @@ Build Grocery List → Compare Prices & Choose Shopping Plan → Shopping Checkl
 - ZIP and radius fields are drafts until Apply location is selected. Invalid drafts leave the confirmed location unchanged; Cancel changes restores the confirmed values.
 - Display confirmed ZIP/radius separately; comparison navigation requires unapplied drafts to be applied or canceled.
 - Persist confirmed ZIP/radius in browser storage. A valid explicit URL ZIP takes precedence over the saved ZIP; otherwise restore the saved location.
-- Live store discovery uses the confirmed radius when Geoapify is configured. It shows actual locations and straight-line distance from the ZIP location, with attribution and result-cap notices. Discovery configuration/failure states are explicit; live verification is still pending. Fictional price comparisons continue to match exact ZIP and do not represent offers at discovered real stores.
+- Store discovery uses the confirmed radius and actual Geoapify locations, with straight-line distances, attribution and result-cap notices. Price comparisons use PostgreSQL-backed simulated profiles assigned consistently by real store ID. All prices, discounts and availability are simulated, not actual retailer offers. Configuration/database failures are shown explicitly; no static prices are substituted.
 - Coupon preference.
 
 ### Product Discovery

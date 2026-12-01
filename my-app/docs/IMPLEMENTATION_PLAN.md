@@ -319,9 +319,9 @@ This follow-up additionally modifies `app/components/location-link.tsx`, `src/co
 
 ## Mission 1.1 — Real Grocery Store Discovery
 
-Status: IN PROGRESS (Geoapify approved; discovery implementation and mocked verification complete, live/interactive acceptance pending)
+Status: COMPLETED
 
-Dependency: Mission 1 COMPLETED. Mission 1 still lacks verified desktop/mobile acceptance. Following provider evaluation, the user directed use of Geoapify with `geoapify_api` in `.env`; implementation below follows that instruction, but neither mission is marked complete and the remaining prerequisite is not treated as verified.
+Dependency acceptance: the user confirmed the pending Mission 1.1 interactive checks passed and explicitly approved proceeding with Mission 1.2. Live Geoapify and mocked verification were already successful; interactive acceptance is user-reported, not a new agent browser run.
 
 ### Phase A — provider evaluation
 
@@ -329,33 +329,78 @@ Dependency: Mission 1 COMPLETED. Mission 1 still lacks verified desktop/mobile a
 - [x] Compare Google Geocoding/Places, OSM Nominatim/Overpass, and Geoapify using official documentation (2026-11-30); see SYSTEM_DESIGN for comparison and source links.
 - [x] Recommend Geoapify free plan for the initial location-only MVP, subject to provider approval and local coverage checks. This is a fit assessment, not a measured accuracy result.
 - [x] User approved Geoapify and specified the server-side variable name `geoapify_api`; no paid plan or account creation authorized.
-- [ ] Verify that the key is saved and usable. A presence-only check found no nonempty `geoapify_api` in `my-app/.env`; no secret values were printed. User was asked to save the key locally, not paste it into chat.
-- [ ] Verify Mission 1 interactive acceptance before Phase B.
+- [x] Key is now saved and usable. On 2026-11-30 approved live checks for ZIP 11201 returned 133/198/198 stores at 1/5/10 miles; all required fields and radius bounds passed. The 5/10-mile sets were capped and flagged truncated. No secrets printed.
+- [x] User confirmed pending discovery interactive acceptance and approved proceeding; preceding historical UI notes are retained as history.
 
 ### Phase B — implementation after both gates
 
 - [x] Add server-side ZIP geocoding and provider-independent discovery interface; no database/pricing changes.
 - [x] Implement `GET /api/stores?zip={zip}&radius={radius}` with strict single-value ZIP/radius validation, 15-second total timeout, sanitized provider errors, and server-only credentials.
 - [x] Normalize complete records; namespace/deduplicate IDs, calculate Haversine distance, filter inclusively within radius, and sort by distance/ID.
-- [x] Connect confirmed location to a real-location-only section on home/compare; include loading/error/empty/retry states. Interactive verification pending.
+- [x] Connect confirmed location to a real-location-only section on home/compare; include loading/error/empty/retry states. Interactive acceptance passed per user report.
 - [x] Display Geoapify/OSM attribution and a 200-result cap notice; describe live radius filtering separately from ZIP-only demo pricing. Do not claim live verification before the key is usable.
 - [x] Keep fictional pricing separate: no demo offers are assigned to discovered real stores.
 - [x] Add mocked provider/route/distance tests; no paid calls in automated tests.
 - [x] Run automated verification: 46 tests, lint, typecheck, and production build pass; five discovery tests additionally pass after final provider/category refinements.
-- [ ] Run approved live ZIP/radius coverage verification once `geoapify_api` is saved and available; interactive acceptance and Mission 1 prerequisite remain unverified.
+- [x] Run approved live ZIP/radius verification with the saved key (2026-11-30); interactive acceptance is now confirmed by the user.
 
 ### Acceptance criteria
 
-- [ ] Valid ZIP returns actual nearby grocery locations; every returned store has provider-scoped stable ID, name, address, valid coordinates, and calculated distance.
-- [ ] Selected radius changes eligibility where locations exist in the additional area; all returned results are within radius. Do not require every radius to produce different stores in sparse areas.
-- [ ] ZIP centroid and straight-line distance limitations are visible, as are provider result caps/truncation.
-- [ ] External errors are understandable and credentials remain server-side.
-- [ ] Grocery lists, confirmed preferences, and demo comparison remain intact; real stores do not acquire simulated prices.
-- [ ] Mocked automated verification passes; live verification passes with approved credentials.
+- [x] Live ZIP 11201 returned actual nearby grocery locations with IDs, names, addresses, coordinates and in-radius distances. Wider coverage accuracy remains limited by provider data and result cap.
+- [x] Selected radius changes eligibility where locations exist in the additional area; all returned results are within radius. Do not require every radius to produce different stores in sparse areas.
+- [x] ZIP centroid and straight-line distance limitations are visible, as are provider result caps/truncation.
+- [x] External errors are understandable and credentials remain server-side.
+- [x] Grocery lists, confirmed preferences, and demo comparison remain intact; real stores do not acquire simulated prices.
+- [x] Mocked automated verification passes; live verification passes with approved credentials.
 
 ### Verification and remaining gates
 
 Phase A sources remain below in SYSTEM_DESIGN. Implementation uses `src/store-discovery.ts` (provider interface/Haversine/filter/sort), `src/server/geoapify.ts`, `app/api/stores/route.ts`, and `app/components/nearby-stores.tsx`; StoreExplorer and CSS connect the view. `tests/store-discovery.test.mjs` mocks all external calls. Full suite: 46 tests pass, lint/typecheck/build pass. Final category/provider refinements also pass targeted discovery tests and a fresh production build, including TypeScript; diff check passes. No credentials were printed or committed; no live requests were made because configuration was absent. Live store accuracy, radius result sets, and interactive layout are unverified. No commit/push/merge or Mission 1.2 work. Suggested commit: `feat: discover nearby grocery locations with Geoapify`.
+
+Completion note: the user accepted interactive discovery checks before authorizing the additive pricing schema. Mission 1.1 is complete on this evidence plus prior live and automated results. Mission 1.2 below supersedes earlier restrictions on attaching simulated offers; real identities remain untouched.
+
+## Mission 1.2 — Database-Backed Simulated Pricing
+
+Status: COMPLETED
+
+Dependency: Mission 1.1 accepted by the user. User approved additive schema changes, migration generation, and application only to an isolated development/test database.
+
+### Implemented architecture
+
+- [x] Reuse Product and preserve existing Store/StoreLocation/Price/Deal relationships.
+- [x] Add PricingProfile and SimulatedOffer plus Product reverse relation; generated contracts and migration 20261201T0203_simulated_pricing. No historical migrations edited.
+- [x] Enforce profile/dataset uniqueness, composite offer primary key, product/profile foreign keys and indexes, cent/coupon checks, and validity ordering.
+- [x] Seed 20 versioned profiles with deterministic insert-if-absent records and drift/collision rejection in a transaction. No random prices, execution-relative dates or existing-product updates.
+- [x] Assign by unsigned SHA-256(datasetVersion + NUL + provider-scoped ID) modulo 20; no user, result-order, ZIP, radius or assignment writes. Profile reuse supported.
+- [x] Read Product, PricingProfile and SimulatedOffer through the existing contract-based Prisma ORM. Database construction is lazy.
+- [x] Serve catalog/offers via GET /api/pricing?zip=...&radius=...; preserve real discovered identities when attaching simulated offers.
+- [x] Remove active client calls to /api/demo/stores; JSON remains offline seed/test input and a legacy fixture endpoint only, never a pricing fallback.
+- [x] Label simulated prices, discounts, coupons and availability; exclude missing/unavailable/expired offers without inventing prices.
+- [x] Preserve guest product IDs/list persistence; comparison supports provider string IDs and legacy numeric fixtures.
+- [x] Add mocked repository/API/service and pure assignment/precision tests; CI needs no live database/provider credentials.
+
+### Verified database and seed results
+
+Created new isolated localhost database grocery_pricing_m12_8d0129f360d8 on PostgreSQL 18.3. CREATE DATABASE established it was new/empty before applying the migration chain. The original database was not migrated or seeded. Additive migration preview and migration graph integrity passed. An earlier failed tooling attempt left a separate empty test database; it is not used by the app.
+
+Seeded 20 profiles, 15 seed products, 285 offers. An unrelated preservation-test product remains present (16 total Product rows); zero fictional Store rows were created. Seeding twice left an identical SHA-256 data snapshot. Prisma reads returned the 15-product catalog. Actual FK, uniqueness, profile-range and monetary constraints rejected invalid writes.
+
+Ignored my-app/.env.local selects the new isolated database. Original .env unchanged; verification tooling never overwrites an existing .env.local. Restart Next.js to load the local configuration. Seeding rejects targets outside the explicitly isolated test pattern. No shared/production migration was applied.
+
+### Verification
+
+- Six targeted assignment/repository/service/API tests pass. Full suite: 52 tests pass, none skipped.
+- npm run lint, npm run typecheck, npm run build, prisma migration check and git diff --check pass.
+- Live pricing service with approved Geoapify credentials and isolated PostgreSQL returned HTTP 200: 133 real stores, 15 DB products, simulated-v1, identities preserved, assignments stable, offers labeled simulated, all stores within one mile. Network-enabled retry was required.
+- Existing list/comparison tests pass. Browser UI was not re-run by the agent; preceding interactive acceptance was user-reported.
+
+### Modified files and limits
+
+Schema/generated contracts, new migration/snapshot, lazy db client, simulated dataset/assignment module, Prisma pricing repository/service, pricing endpoint, deterministic seed and isolated verification scripts, package scripts, two pricing test files, StoreExplorer/NearbyStores/comparison labels/layout, and affected documentation. No dependency versions or production credentials changed.
+
+Prices/availability remain simulated. Dataset content changes require a new version. Seed is restricted to isolated local targets; rollout elsewhere needs explicit target validation/approval. Discovery retains result caps/source-data limits. A parent-lockfile warning and outdated bundled Prisma-skill notice did not block checks. No browser automation, deployment, commit, push, merge, or Mission 2 work.
+
+Suggested commit: feat: load versioned simulated pricing profiles through Prisma
 
 ## Mission 2 — Individual Price Comparison
 

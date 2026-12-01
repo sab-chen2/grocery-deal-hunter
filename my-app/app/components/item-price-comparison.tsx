@@ -10,7 +10,7 @@ export default function ItemPriceComparison({ result, zip }: {
 
   return <section className="item-comparison" aria-labelledby="item-comparison-title">
     <h2 id="item-comparison-title">Your items, store by store</h2>
-    <p>Compare stores in {zip}. Prices are per package in the size you selected; differences include your chosen quantity.</p>
+    <p>Compare nearby stores for ZIP {zip}. Simulated prices are per package; differences include your chosen quantity. Discounts and availability are simulated, not retailer data.</p>
     {!listings.length ? <p role="status">No stores listed for this ZIP. Try 11201 for the demo.</p> : <div className="price-table-scroll" tabIndex={0} role="region" aria-label="Store price comparison, scroll horizontally to see all stores">
       <table className="price-table">
         <caption className="sr-only">Selected groceries and price differences across stores in {zip}</caption>
@@ -31,6 +31,6 @@ export default function ItemPriceComparison({ result, zip }: {
         </tr>)}</tbody>
       </table>
     </div>}
-    <p className="fine-print">Fictional demo stores and prices, matched by ZIP code. Unavailable means no listed price, not confirmed out of stock. Estimates exclude tax and travel.</p>
+    <p className="fine-print">Real store locations with simulated database prices and availability. Unavailable means no eligible simulated offer, not confirmed out of stock. Estimates exclude tax and travel.</p>
   </section>;
 }

@@ -17,7 +17,7 @@ export default function StoreExplorer({ comparison = false, initialZip }: { comp
   const preferences = useShoppingPreferences();
   if (!preferences.loaded) return <main id="main-content"><p role="status">Loading your shopping preferences…</p></main>;
   const appliedZip = resolveZip(initialZip, preferences.zip);
-  return <Explorer key={appliedZip} comparison={comparison} initialZip={appliedZip} />;
+  return <Explorer key={`${appliedZip}:${preferences.radius}`} comparison={comparison} initialZip={appliedZip} />;
 }
 
 function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip: string }) {
@@ -29,6 +29,10 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
   const [radius, setRadius] = useState(preferences.radius);
   const [locationError, setLocationError] = useState('');
   const [stores, setStores] = useState<DemoStore[]>([]);
+  const [products, setProducts] = useState<Pick<ProductOffer, 'productId' | 'name' | 'brand' | 'category' | 'size'>[]>([]);
+  const [discovery, setDiscovery] = useState<{ stores: import('@/src/store-discovery').NearbyStore[]; truncated: boolean; omitted: number } | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const confirmedRadius = preferences.radius;
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
@@ -46,21 +50,20 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch(`/api/demo/stores?zip=${encodeURIComponent(initialZip)}`, {
+        const response = await fetch(`/api/pricing?zip=${encodeURIComponent(initialZip)}&radius=${confirmedRadius}`, {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         });
         const data = await response.json();
-        if (!response.ok || !Array.isArray(data.stores)) throw new Error('Unable to load prices.');
-        if (!controller.signal.aborted) { setStores(data.stores); setStatus('ready'); }
-      } catch {
-        if (!controller.signal.aborted) setStatus('error');
+        if (!response.ok || !Array.isArray(data.stores) || !Array.isArray(data.products)) throw new Error(data.error || 'Unable to load simulated prices.');
+        if (!controller.signal.aborted) { setLoadError(''); setStores(data.stores); setProducts(data.products); setDiscovery(data); setStatus('ready'); }
+      } catch (failure) {
+        if (!controller.signal.aborted) { setLoadError(failure instanceof Error ? failure.message : 'Unable to load simulated prices.'); setStatus('error'); }
       }
     }
     void load();
     return () => controller.abort();
-  }, [initialZip, retry]);
+  }, [initialZip, confirmedRadius, retry]);
 
-  const products = Array.from(new Map(stores.flatMap(store => store.products || []).map(product => [product.productId, product])).values());
   const visibleProducts = products.filter(product => `${product.name} ${product.brand} ${product.category} ${product.size}`.toLowerCase().includes(query.toLowerCase().trim()));
   const unmatched = items.filter(item => item.productId === undefined);
   const result = compareOffers(stores, items, coupons);
@@ -71,7 +74,7 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
   const readyToCompare = !issue && status === 'ready';
   const compareAction = <div className="compare-action"><p>{issue || 'Next: compare each item across stores in your ZIP.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${initialZip}`}>Compare prices ({count})</Link> : <button disabled>Compare prices</button>}</div>;
 
-  function addProduct(product: ProductOffer, quantity = 1, replaceId?: string) {
+  function addProduct(product: Pick<ProductOffer, 'productId' | 'name' | 'brand' | 'category' | 'size'>, quantity = 1, replaceId?: string) {
     try {
       addItem(product.name, quantity, { productId: product.productId, size: product.size });
       if (replaceId) removeItem(replaceId);
@@ -115,9 +118,9 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
         <button className="text-button" type="submit">Apply location</button>
         {pendingLocation && <button type="button" className="text-button" onClick={() => { setZip(initialZip); setRadius(preferences.radius); setLocationError(''); }}>Cancel changes</button>}
       </form>
-      <p id="zip-hint"><span className="demo-dot" /> Demo prices <span className="location-detail">· Try Brooklyn, 11201</span></p>
+      <p id="zip-hint"><span className="demo-dot" /> Simulated prices <span className="location-detail">· Try Brooklyn, 11201</span></p>
     </div>
-    <p id="radius-hint" className="section-description">Nearby store discovery uses your confirmed radius. Demo price comparisons remain fictional and match the ZIP exactly.</p>
+    <p id="radius-hint" className="section-description">Nearby stores use your confirmed radius. All prices, discounts, and availability are simulated from database profiles, not retailer offers.</p>
     {locationError && <p id="location-error" className="notice error" role="alert">{locationError}</p>}
     <p className="section-description" role="status">Confirmed ZIP: <strong>{initialZip}</strong> · Preferred radius: {preferences.radius} {preferences.radius === 1 ? 'mile' : 'miles'}.{pendingLocation && ' You have unapplied location changes.'}</p>
     <label className="coupon-toggle"><input type="checkbox" checked={coupons} onChange={event => preferences.update({ coupons: event.target.checked })} /> Include prices that need a coupon</label>
@@ -125,13 +128,13 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
     {error && <p className="notice error" role="alert">{error}</p>}
     <p className="sr-only" role="status">{announcement}</p>
 
-    <NearbyStores key={`${initialZip}:${preferences.radius}`} zip={initialZip} radius={preferences.radius} />
+    <NearbyStores zip={initialZip} radius={confirmedRadius} result={discovery} error={loadError} />
 
     <div className="shop-layout">
       <div className="shop-main">
         <div className="section-heading"><div><p className="eyebrow">{comparison ? '02 / FIND YOUR FAVORITE' : '01 / BUILD YOUR BASKET'}</p><h2>{comparison ? 'A good deal, your way.' : 'What’s on your list?'}</h2></div>{comparison && <Link className="text-link" href={searchHref}>Edit list ↗</Link>}</div>
         {status === 'loading' && <div className="empty-state" role="status"><span className="loading-dot" /><h3>Checking the shelves…</h3><p>Finding listed products and prices in {initialZip}.</p></div>}
-        {status === 'error' && <div className="empty-state" role="alert"><h3>We couldn’t get prices just yet.</h3><p>Your list is safe. Try again in a moment.</p><button onClick={() => { setStatus('loading'); setRetry(value => value + 1); }}>Try again</button></div>}
+        {status === 'error' && <div className="empty-state" role="alert"><h3>We couldn’t get prices just yet.</h3><p>{loadError || 'Your list is safe. Try again in a moment.'}</p><button onClick={() => { setStatus('loading'); setRetry(value => value + 1); }}>Try again</button></div>}
         {comparison && readyToCompare && <ItemPriceComparison result={result} zip={initialZip} />}
 
         {!comparison && <>
@@ -149,7 +152,7 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
               const best = offers.bestOffers[0]?.best;
               return <article className="product-row" key={product.productId}>
                 <span className="product-monogram" aria-hidden="true">{product.name.slice(0, 1)}</span>
-                <div className="product-info"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.brand} · {product.size}{quantity ? ` · ${quantity} in your list` : ''}</p><p>{best ? `From ${dollars(best.cents / 100)} per package · Demo price${best.couponApplied ? ' · Coupon required' : ''}` : 'No price listed'}</p></div>
+                <div className="product-info"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.brand} · {product.size}{quantity ? ` · ${quantity} in your list` : ''}</p><p>{best ? `From ${dollars(best.cents / 100)} per package · Simulated price${best.couponApplied ? ' · Simulated coupon required' : ''}` : 'No eligible simulated offer'}</p></div>
                 <button className="add-product" aria-label={`Add ${product.name}, ${product.size}`} onClick={() => addProduct(product)}><span aria-hidden="true">+</span> Add</button>
               </article>;
             })}</div>
@@ -170,7 +173,7 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
             <div className="basket-total"><div><h3>{basket.store.name}</h3><p>{basket.store.address}</p></div><div><strong>{dollars(basket.total / 100)}</strong><small>estimated total</small></div></div>
             <details open={index === 0}><summary>What’s in this basket</summary><ul>{basket.lines.map(line => <li key={line.item.id}><span>{line.item.quantity} × {line.item.name}<small>{line.item.size}{line.couponApplied && line.offer.coupon ? ` · Coupon required${line.offer.coupon.code ? `: ${line.offer.coupon.code}` : ''}` : ''}</small></span><strong>{dollars(line.cents / 100)}</strong></li>)}</ul></details>
           </article>) : <div className="empty-state"><h3>No single store has every listed item.</h3><p>Try “Split & save” for individual offers, or adjust your list or ZIP.</p><Link className="text-link" href={searchHref}>Edit my search →</Link></div>)}
-          <p className="fine-print">Fictional demo prices. Estimates exclude tax and travel. A price listing does not guarantee stock.</p>
+          <p className="fine-print">Simulated prices, discounts, and availability. Not actual retailer offers or confirmed stock. Estimates exclude tax and travel.</p>
         </>}
       </div>
       <aside className="list-sidebar"><ShoppingListPanel />

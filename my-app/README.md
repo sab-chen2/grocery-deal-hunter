@@ -2,6 +2,31 @@
 
 A grocery deal hunter built with Next.js App Router, React, TypeScript, and Tailwind CSS.
 
+## Database-backed simulated pricing
+
+The active catalog and pricing flow uses Prisma/PostgreSQL through `/api/pricing`.
+Geoapify provides real store identities; all prices, coupons, discounts and availability
+come from 20 reusable profiles in dataset `simulated-v1`. They are not retailer offers.
+Static JSON is used only by offline seed/tests and the legacy fixture endpoint; database
+failures do not trigger fallback prices.
+
+For isolated local verification, configure your existing local PostgreSQL connection in
+ignored `.env` and run `npm run db:verify:simulated` from `my-app`. This creates a new empty
+local database, migrates that isolated target, seeds twice and verifies constraints,
+idempotency and preservation of unrelated product data. It never migrates the original
+database and requires local database-creation privileges. It retains the test database.
+
+If `.env.local` does not already exist, verification creates it with the new isolated
+database URL; otherwise it preserves your file and reports that you must select the
+isolated database explicitly. Keep `geoapify_api` server-side in `.env`. Restart Next.js
+after environment changes. Never commit either file or use production credentials for
+tests. `npm run db:seed:simulated` safely reruns the seed only for the isolated local
+database pattern; other rollout targets require explicit migration approval.
+
+The additive migration is `20261201T0203_simulated_pricing`. Do not apply it to a shared
+or production database without separate approval. Existing `db:seed:demo` instructions
+below describe the older fixture workflow and are not the active pricing backend.
+
 ## First-time setup
 
 You do not need to download Next.js separately or install it globally. This repository already contains the app; installing its dependencies will install Next.js, React, TypeScript, and the other required packages locally.
