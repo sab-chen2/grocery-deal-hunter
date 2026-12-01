@@ -48,3 +48,18 @@ test('invalid saved quantities and duplicate IDs are filtered; extra stored fiel
   const restored = parseShoppingList(JSON.stringify([{ ...items[0], price: 100 }, items[0], { ...items[0], id: 'bad', quantity: -2 }]));
   assert.deepEqual(restored, items);
 });
+
+test('restored aliases cannot create duplicate products or normalized custom items', () => {
+  const restored = parseShoppingList(JSON.stringify([
+    { id: 'old-milk', name: 'Milk', productId: -91000, quantity: 2 },
+    { id: 'another-milk', name: 'Milk', productId: -91000, quantity: 3 },
+    { id: 'note-1', name: '  Ground   Coffee ', quantity: 1 },
+    { id: 'note-2', name: 'ground coffee', quantity: 2 },
+  ]));
+  assert.equal(restored.length, 2);
+  assert.equal(restored[0].id, 'product:-91000');
+  assert.equal(restored[1].id, 'custom:ground coffee');
+  const updated = addShoppingItem(restored, 'Milk', 1, { productId: -91000, size: '1 gallon' });
+  assert.equal(updated.length, 2);
+  assert.equal(updated[0].quantity, 3);
+});

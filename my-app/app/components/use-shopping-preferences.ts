@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { defaultPreferences, parsePreferences, PREFERENCES_KEY } from '@/src/shopping-preferences';
 
 let snapshot = { ...defaultPreferences, loaded: false, canSave: true };
@@ -21,12 +21,14 @@ function subscribe(listener: () => void) {
 }
 export function useShoppingPreferences() {
   const preferences = useSyncExternalStore(subscribe, getSnapshot, () => serverSnapshot);
-  function update(change: Partial<typeof defaultPreferences>) {
-    const next = { ...getSnapshot(), ...change };
-    try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ zip: next.zip, coupons: next.coupons })); }
+  const update = useCallback((change: Partial<typeof defaultPreferences>) => {
+    const current = getSnapshot();
+    const validated = parsePreferences(JSON.stringify({ ...current, ...change }));
+    const next = { ...current, ...validated };
+    try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(validated)); next.canSave = true; }
     catch { next.canSave = false; }
     snapshot = next;
     listeners.forEach(fn => fn());
-  }
+  }, []);
   return { ...preferences, update };
 }

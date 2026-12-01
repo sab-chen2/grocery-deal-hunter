@@ -9,11 +9,13 @@ import ShoppingListPanel from './shopping-list-panel';
 import ItemPriceComparison from './item-price-comparison';
 import { dollars, type DemoStore, type ProductOffer } from '@/src/demo-store';
 import { compareOffers } from '@/src/compare-offers';
+import { resolveZip, validateLocation } from '@/src/shopping-preferences';
+import { comparisonIssue } from '@/src/comparison-prerequisites';
 
 export default function StoreExplorer({ comparison = false, initialZip }: { comparison?: boolean; initialZip?: string }) {
   const preferences = useShoppingPreferences();
   if (!preferences.loaded) return <main id="main-content"><p role="status">Loading your shopping preferences…</p></main>;
-  const appliedZip = initialZip || preferences.zip;
+  const appliedZip = resolveZip(initialZip, preferences.zip);
   return <Explorer key={appliedZip} comparison={comparison} initialZip={appliedZip} />;
 }
 
@@ -23,6 +25,8 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
   const drawer = useRef<HTMLDialogElement>(null);
   const { items, addItem, removeItem, count } = useShoppingList();
   const [zip, setZip] = useState(initialZip);
+  const [radius, setRadius] = useState(preferences.radius);
+  const [locationError, setLocationError] = useState('');
   const [stores, setStores] = useState<DemoStore[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
@@ -31,10 +35,11 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
   const [query, setQuery] = useState('');
   const [weekly, setWeekly] = useState(false);
   const coupons = preferences.coupons;
+  const { update: updatePreferences } = preferences;
 
   useEffect(() => {
-    if (preferences.zip !== initialZip) preferences.update({ zip: initialZip });
-  }, [initialZip, preferences]);
+    updatePreferences({ zip: initialZip });
+  }, [initialZip, updatePreferences]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,9 +65,10 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
   const result = compareOffers(stores, items, coupons);
   const { baskets, bestOffers, splitTotal, savings, missingItems } = result;
   const searchHref = `/?zip=${encodeURIComponent(initialZip)}`;
-  const pendingZip = zip !== initialZip;
-  const readyToCompare = items.length > 0 && unmatched.length === 0 && status === 'ready' && !pendingZip;
-  const compareAction = <div className="compare-action"><p>{pendingZip ? 'Apply your ZIP change before comparing.' : unmatched.length ? 'Choose a product and size for each custom item.' : items.length ? 'Next: compare each item across stores in your ZIP.' : 'Add your essentials to get started.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${initialZip}`}>Compare prices ({count})</Link> : <button disabled>Compare prices</button>}</div>;
+  const pendingLocation = zip !== initialZip || radius !== preferences.radius;
+  const issue = comparisonIssue(items, initialZip, pendingLocation);
+  const readyToCompare = !issue && status === 'ready';
+  const compareAction = <div className="compare-action"><p>{issue || 'Next: compare each item across stores in your ZIP.'}</p>{readyToCompare ? <Link className="button" href={`/compare?zip=${initialZip}`}>Compare prices ({count})</Link> : <button disabled>Compare prices</button>}</div>;
 
   function addProduct(product: ProductOffer, quantity = 1, replaceId?: string) {
     try {
@@ -90,20 +96,29 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
     </section>
 
     <div className="location-bar" id="shop">
-      <form onSubmit={event => {
+      <form noValidate onSubmit={event => {
         event.preventDefault();
-        if (!/^\d{5}$/.test(zip)) { setError('Enter a five-digit ZIP code.'); return; }
-        setError('');
+        try { validateLocation(zip, radius); }
+        catch (failure) { setLocationError(failure instanceof Error ? failure.message : 'Check your location.'); return; }
+        setLocationError('');
+        updatePreferences({ zip, radius });
         if (zip === initialZip) { setStatus('loading'); setRetry(value => value + 1); }
         else router.push(`${comparison ? '/compare' : '/'}?zip=${encodeURIComponent(zip)}`, { scroll: false });
       }}>
         <label htmlFor="zip">Shopping near</label>
-        <input id="zip" name="zip" aria-describedby="zip-hint" autoComplete="postal-code" value={zip} inputMode="numeric" pattern="[0-9]{5}" maxLength={5} required onChange={event => setZip(event.target.value)} />
-        <button className="text-button" type="submit">Update ZIP <span aria-hidden="true">→</span></button>
+        <input id="zip" name="zip" aria-invalid={Boolean(locationError)} aria-describedby={locationError ? 'zip-hint location-error' : 'zip-hint'} autoComplete="postal-code" value={zip} inputMode="numeric" pattern="[0-9]{5}" maxLength={5} required onChange={event => { setZip(event.target.value); setLocationError(''); }} />
+        <label htmlFor="radius">Preferred radius</label>
+        <select id="radius" name="radius" aria-describedby="radius-hint" value={radius} onChange={event => setRadius(Number(event.target.value))}>
+          {[1, 5, 10].map(miles => <option key={miles} value={miles}>{miles} {miles === 1 ? 'mile' : 'miles'}</option>)}
+        </select>
+        <button className="text-button" type="submit">Apply location</button>
+        {pendingLocation && <button type="button" className="text-button" onClick={() => { setZip(initialZip); setRadius(preferences.radius); setLocationError(''); }}>Cancel changes</button>}
       </form>
       <p id="zip-hint"><span className="demo-dot" /> Demo prices <span className="location-detail">· Try Brooklyn, 11201</span></p>
     </div>
-    <p className="section-description" role="status">Applied ZIP: <strong>{initialZip}</strong>. Stores match this ZIP exactly; distance filtering is not available.{pendingZip && ' Your ZIP change has not been applied.'}</p>
+    <p id="radius-hint" className="section-description">Radius is saved as a preference only. Demo stores match the ZIP exactly; distance filtering is not implemented.</p>
+    {locationError && <p id="location-error" className="notice error" role="alert">{locationError}</p>}
+    <p className="section-description" role="status">Confirmed ZIP: <strong>{initialZip}</strong> · Preferred radius: {preferences.radius} {preferences.radius === 1 ? 'mile' : 'miles'}.{pendingLocation && ' You have unapplied location changes.'}</p>
     <label className="coupon-toggle"><input type="checkbox" checked={coupons} onChange={event => preferences.update({ coupons: event.target.checked })} /> Include prices that need a coupon</label>
     {!preferences.canSave && <p role="status">Preferences will last for this page session because browser storage is unavailable.</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
@@ -141,7 +156,7 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
 
         {comparison && <>
           <div className="comparison-switch" role="group" aria-label="How to compare"><button aria-pressed={!weekly} onClick={() => setWeekly(false)}>One store<span>Your whole list, one stop</span></button><button aria-pressed={weekly} onClick={() => setWeekly(true)}>Split & save<span>Best price for each item</span></button></div>
-          {status === 'ready' && (!items.length || unmatched.length > 0 ? <div className="empty-state"><h3>{items.length ? 'Let’s finish your list first.' : 'A great shop starts with a list.'}</h3><p>{items.length ? 'Choose an exact product and size for each item before comparing.' : 'Add a few essentials to find your best basket.'}</p><Link className="button" href={searchHref}>Build my list →</Link></div> : weekly ? <>
+          {status === 'ready' && (issue ? <div className="empty-state"><h3>{items.length ? 'Let’s finish your search first.' : 'A great shop starts with a list.'}</h3><p>{issue}</p>{!pendingLocation && <Link className="button" href={searchHref}>Build my list</Link>}</div> : weekly ? <>
             <p className="section-description">These prices may mean visiting more than one store. Quantities are included in each total.</p>
             <div className="basket-card"><div className="basket-total"><h3>Split shopping total</h3><strong>{splitTotal === null ? 'Incomplete list' : dollars(splitTotal / 100)}</strong></div>
               {splitTotal === null ? <p>{missingItems.length} items have no available price. A complete total cannot be calculated.</p> : savings !== null && <p>Save {dollars(savings / 100)} compared with the cheapest complete one-store basket.</p>}

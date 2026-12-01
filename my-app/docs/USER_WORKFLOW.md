@@ -12,8 +12,12 @@ Build Grocery List → Compare Prices & Choose Shopping Plan → Shopping Checkl
 
 ### Location Configuration
 
-- ZIP code input.
-- Configurable search radius.
+- Five-digit ZIP code input, preserving leading zeros.
+- Preferred radius: 1, 5, or 10 miles (default 5).
+- ZIP and radius fields are drafts until Apply location is selected. Invalid drafts leave the confirmed location unchanged; Cancel changes restores the confirmed values.
+- Display confirmed ZIP/radius separately; comparison navigation requires unapplied drafts to be applied or canceled.
+- Persist confirmed ZIP/radius in browser storage. A valid explicit URL ZIP takes precedence over the saved ZIP; otherwise restore the saved location.
+- Radius captures a preference only during the mock-data mission. Results still match exact ZIP; no real distance filtering is claimed.
 - Coupon preference.
 
 ### Product Discovery

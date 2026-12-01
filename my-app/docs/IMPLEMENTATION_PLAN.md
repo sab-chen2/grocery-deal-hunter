@@ -257,11 +257,11 @@ Deployment, real APIs, databases/migrations, application features, and Mission 1
 
 Status: IN PROGRESS
 
-Implementation update: added brand search, package/brand/starting-price display, an applied-ZIP notice and pending-change comparison guard, validated browser ZIP/coupon preferences, location-preserving home/list links, and a native modal mobile shopping-list drawer. Explicit URL ZIP takes precedence over the saved ZIP; missing/invalid URLs use the saved valid ZIP or 11201. Radius controls are deferred to Mission 6 rather than implying geographic filtering. Existing item storage and pricing calculations are reused.
+Implementation update: reused the shared grocery editor, duplicate merging, quantity controls, custom matching, browser list storage, mobile drawer, and comparison calculations. Added 1/5/10-mile radius preference (default 5), separate draft ZIP/radius state with Apply location and Cancel changes, accessible validation errors, confirmed-location summary, comparison guard for unapplied edits, and wrapping location form controls. Radius is preference-only; mock results still use exact ZIP. A valid explicit URL ZIP overrides the saved ZIP; otherwise use saved ZIP or 11201. Confirmed radius/ZIP/coupons persist; legacy ZIP/coupon records retain their values. Saved-list recovery now normalizes item identities and filters duplicate aliases.
 
-Verification: 34 automated tests pass (including two new preference-validation tests), lint passes, typecheck passes, production build passes, and diff checks pass. Browser automation host was unavailable and native-app access timed out; desktop/mobile drawer, keyboard focus, refresh persistence, and navigation still need interactive acceptance checks. Mission stays IN PROGRESS until those checks are verified. Mission 2 was not started.
+Verification for this execution: 17 targeted list/preference/comparison tests pass; full suite 41 tests passes with zero failures/skips/TODOs, lint passes, typecheck passes, production build passes, and diff checks pass. Added radius acceptance/rejection, leading-zero ZIP validation, legacy preference migration/round-trip, and restored duplicate-identity tests. Existing comparison tests remain passing. Browser inventory reports the access host unavailable; desktop/mobile drawer, keyboard focus, refresh persistence, and navigation still need interactive acceptance checks. Mission stays IN PROGRESS until those checks are verified. Mission 0.2 was confirmed COMPLETED before proceeding. Progress is being committed/pushed at the user?s request; no merge or later mission is included.
 
-Modified application files: homepage/compare/list route wrappers, StoreExplorer, ShoppingListPanel, layout navigation, globals.css; added shopping-preferences.ts, use-shopping-preferences.ts, location-link.tsx, and shopping-preferences.test.mjs. No schema, backend endpoint, dependency, or price-engine changes. Suggested commit: `feat: improve grocery list discovery and shopping preferences`.
+Files modified in this execution: `app/components/store-explorer.tsx`, `app/components/use-shopping-preferences.ts`, `app/globals.css`, `src/shopping-list.ts`, `src/shopping-preferences.ts`, `tests/shopping-list.test.mjs`, `tests/shopping-preferences.test.mjs`, and the Mission 1 sections of IMPLEMENTATION_PLAN, SYSTEM_DESIGN, and USER_WORKFLOW. No schema, endpoint, dependency, or price-engine changes. Suggested commit: `feat: confirm and persist grocery shopping location preferences`.
 
 Dependency: Mission 0.2
 
@@ -273,19 +273,19 @@ Complete the homepage grocery-list experience.
 
 Reuse `StoreExplorer`, `ShoppingListPanel`, `useShoppingList`, and `shopping-list.ts`. Adding/removing items, quantity limits, custom matching, browser list persistence, and the desktop sidebar already exist. Source and unit tests verify core list behavior; mobile/navigation acceptance still needs browser checks.
 
-The API filters exact ZIP only. A radius preference must be explicitly labeled inactive until Mission 6 or deferred entirely; Mission 1 must not imply it changes results. Location persistence should define URL precedence over a saved default and preserve applied ZIP through list/home navigation. Coupon preference currently lives only on `/compare` and resets on remount.
+The API filters exact ZIP only. Radius is now captured and saved as an explicitly inactive filtering preference until Mission 6. URL ZIP takes precedence over a saved default, confirmed radius is saved in browser storage, and existing location-aware list/home links are retained. Coupon choice is already persisted and shared by home and comparison pages.
 
 ### Tasks
 
 - [x] Improve ZIP code input with applied location and pending-change feedback.
-- [x] Defer radius controls and filtering to Mission 6; explain exact-ZIP matching.
+- [x] Add 1, 5, and 10-mile radius selection; save only confirmed drafts, and label geographic filtering as unimplemented.
 - [x] Improve product search results with brand matching.
 - [x] Add brand, package size and starting demo prices, labeling coupon-required offers.
-- [ ] Verify add, remove, and quantity controls.
+- [x] Preserve existing add/remove/quantity controls and verify list operations, duplicate handling, invalid quantities and storage round-trip with tests; browser interaction pending.
 - [ ] Verify and improve the existing desktop shopping-list sidebar only where needed.
 - [x] Implement mobile shopping-list drawer; interactive acceptance pending.
 - [x] Preserve existing item storage; add validated ZIP/coupon preferences and location links; interactive persistence checks pending.
-- [ ] Validate comparison prerequisites.
+- [x] Validate comparison prerequisites with a shared guard and regression tests: nonempty matched list, valid integer quantities, valid applied ZIP, and no pending location drafts. Guard both homepage entry and direct comparison results.
 - [ ] Verify navigation to `/compare`.
 
 ### Acceptance Criteria
@@ -302,6 +302,20 @@ The API filters exact ZIP only. A radius preference must be explicitly labeled i
 New backend endpoints, real grocery APIs, and shopping checklist.
 
 ---
+
+### Remaining acceptance verification - 2026-11-30
+
+Added explicit comparison validation and shared ZIP precedence (`URL > saved > 11201`) to the existing explorer/navigation links. Four new tests cover prerequisites, invalid quantities/ZIPs, pending location drafts, precedence, and restored-list comparison compatibility. No sidebar/drawer redesign was justified by source inspection. Full verification: 41 tests pass, lint and typecheck pass, production build passes after Google Fonts network retry; diff check passes. Prior successful checks were reused until code changed.
+
+Interactive verification remains blocked: browser inventory reports the browser access host unavailable, and native browser access approval timed out. Do not mark the following items complete without observed or user-reported results:
+
+- [ ] Desktop sidebar layout and add/remove/quantity interactions.
+- [ ] Mobile drawer open, close, Escape/focus, add/remove/quantity interactions.
+- [ ] Refresh and navigation preserve list, confirmed ZIP, radius, and coupon choice.
+- [ ] Actual link navigation to `/compare` displays the selected list and confirmed preferences.
+- [ ] Desktop/mobile viewport appearance and keyboard usability.
+
+This follow-up additionally modifies `app/components/location-link.tsx`, `src/comparison-prerequisites.ts`, `src/shopping-preferences.ts`, `app/components/store-explorer.tsx`, and adds `tests/comparison-prerequisites.test.mjs`; system design updated with the validation contract. Mission 1 remains IN PROGRESS; no later mission started. User authorized committing/pushing current progress; no merge or deployment is included.
 
 ## Mission 2 — Individual Price Comparison
 
