@@ -10,6 +10,52 @@ Catalog search includes brand and displays the lowest eligible package price usi
 
 Current Mission 1 verification: 17 targeted list/preference/comparison tests pass; full suite 41 tests pass with no skips, lint passes, typecheck passes, and production build passes. Browser inventory again reports the browser access host unavailable. Responsive appearance, drawer focus/Escape behavior, and interactive navigation/refresh acceptance remain unverified; Mission 1 stays IN PROGRESS pending those checks. Progress is being committed/pushed at the user?s request; no merge or later mission is included. Historical audit tables below describe the earlier baseline.
 
+## Mission 1.1 — provider evaluation (2026-11-30)
+
+Provider selection is now approved: user directed Geoapify with server-only `geoapify_api` in `my-app/.env`. Phase B code is implemented as described below; live verification is pending because a presence-only check found the saved variable absent/empty. Mission 1 interactive acceptance is also pending. The provider comparison remains research; it is not a live coverage benchmark.
+
+### Implemented discovery flow
+
+`NearbyStores` fetches `/api/stores?zip=...&radius=...` using confirmed preferences, never draft input. Its component key includes confirmed ZIP/radius, so location changes clear old results and abort stale requests. The server requires one valid five-digit ZIP and one radius of 1/5/10, reads only `process.env.geoapify_api`, geocodes an exact US postcode, then searches supermarket, convenience, produce, organic, and health-food categories. The provider-independent interface returns location-only records. A separate service computes Haversine distance, deduplicates provider-scoped IDs, inclusively filters by 1609.344 meters/mile, and sorts by distance with ID tie-breaking.
+
+At most 200 upstream results are requested per search, one geocode plus one Places call, with a 15-second overall deadline. Responses flag potential truncation and omitted incomplete listings. No automatic retries, database writes, or provider keys reach the client. Missing credentials return 503, unlocated ZIP 404, malformed requests 400, upstream quota 429 with Retry-After, timeout 504, and other upstream failures 502/503 with safe messages. Every response uses no-store. Provider attribution appears in the location view. CI requires no credentials or external calls.
+
+Real results have no product offers and are never joined to fictional prices. Existing `/api/demo/stores` remains solely for labeled demo catalog/comparison. This preserves grocery lists without pretending real locations have prices. ZIP-centroid/straight-line distance and incomplete-listing limits are visible. Live discovery setup and verification remain pending; a successful mocked radius test does not establish real local grocery coverage.
+
+Setup: save `geoapify_api=<your key>` in ignored `my-app/.env`, then restart Next.js. Do not use NEXT_PUBLIC, commit the file, or paste the key into chat. Only presence was checked. No account or paid plan was created.
+
+### Provider comparison
+
+| Criterion | Google Geocoding + Places | OSM Nominatim + Overpass | Geoapify Geocoding + Places |
+| --- | --- | --- | --- |
+| Coverage | Broad international service; regional differences apply. | Worldwide community map; completeness varies locally. | Worldwide open-data service; source coverage varies locally. |
+| Grocery accuracy | Place-type search for grocery/supermarkets; local benchmark required. | Explicit shop tags; missing/misclassified stores and incomplete addresses are possible. | Supermarket/food categories; same local completeness risks as underlying open data. |
+| Cost/quotas | Global list: geocoding 10,000 free events/month, then $5/1,000 at first paid tier; Nearby Search Pro 5,000 free/month, then $32/1,000. Field masks affect SKU; project rate quotas separate. | Public Nominatim max 1 request/sec application-wide. Public Overpass is shared/best-effort, with a broad guideline of 10,000 requests/day and 1 GB/day; not a commercial capacity commitment. Self-hosting costs infrastructure. | Free: 3,000 credits/day, up to 5 requests/sec. First paid plan: $59/month for 10,000 credits/day. Geocoding: 1 credit/request; Places limit <=20: 1 credit; larger queries cost more. |
+| Radius | Circle restriction and distance ranking; Nearby Search returns at most 20 places/request. | Overpass around queries; geocoding is a separate service. | Circle filter in meters, proximity ordering, pagination (up to 500/page). |
+| Identity | Place IDs, subject to lifecycle changes; do not identify by display name. | Namespace element type plus OSM ID; node/way duplicates and remapping need handling. | Provider place IDs and source IDs where available; namespace and deduplicate per provider. |
+| Attribution/storage | Google branding and applicable third-party attribution; storage restrictions with place-ID exceptions. | OSM attribution and ODbL obligations; public-service policies also apply. | Free-plan Geoapify/data-source attribution. Places FAQ permits caching/storage/redistribution; preserve underlying source-license obligations. |
+| Complexity | Moderate: two APIs, billing, field masks, policies and result cap. | Highest for a reliable app: separate services, shared capacity, tag/address normalization or self-hosting. | Lowest initial integration burden: geocoding and category discovery under one managed service/key. |
+
+The coverage/complexity assessments are architectural judgments, not a live accuracy comparison. Do not promise exhaustive stores, permanent IDs, complete addresses, or current operating status for any provider. Benchmark several approved US ZIPs, including urban/suburban/rural areas, before judging grocery relevance.
+
+Source references: [Google pricing](https://developers.google.com/maps/billing-and-pricing/pricing), [Nearby Search](https://developers.google.com/maps/documentation/places/web-service/nearby-search), [Google attribution/storage](https://developers.google.com/maps/documentation/places/web-service/policies), [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/), [Overpass capacity](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html), [OSM license](https://www.openstreetmap.org/copyright), [Geoapify pricing](https://www.geoapify.com/pricing/), [credit calculation](https://www.geoapify.com/pricing-details/), [Places reference](https://apidocs.geoapify.com/docs/places/), [geocoding reference](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/), [Places storage FAQ](https://www.geoapify.com/places-api/). Prices/terms must be rechecked before enabling a paid plan.
+
+### Recommendation and proposed integration
+
+Recommend Geoapify's free plan for this MVP: managed ZIP lookup plus grocery-category search, explicit radius support, and a bounded no-card entry plan. Approval is still required even for a free external service. Google is an alternative if measured local relevance justifies billing/policy overhead. Public OSM instances are suitable for limited experiments, not the default backend for a growing consumer app.
+
+After approval and Mission 1 completion:
+
+- Server geocodes a US ZIP, verifying country/postcode and finite coordinates rather than accepting the first fuzzy result. ZIP syntax validity alone does not establish geographic validity. Distances are from the ZIP representative point, not a user's home.
+- A small provider interface returns normalized locations: provider-scoped ID, name, formatted address, latitude/longitude, attribution. Do not reuse numeric demo store IDs or join by name. Missing identity/address/coordinates must be rejected or explicitly reported as incomplete, never invented.
+- `GET /api/stores?zip=11201&radius=5` accepts only one ZIP/radius value and radii 1/5/10. Convert miles with 1609.344 meters/mile; compute Haversine distances server-side, exclude out-of-radius records, deduplicate provider IDs, then sort by distance with deterministic ID tie-breaking.
+- Apply a bounded page/result budget and expose truncation. A larger radius changes eligible area but cannot guarantee a different or exhaustive result set. Test boundary distances and coordinate order explicitly.
+- Use server-only `geoapify_api` (the user's approved name), no NEXT_PUBLIC prefix, no client credential logging. Set bounded timeout/request budgets and rate-limit handling; distinguish invalid parameters, unmatched ZIP, no stores, configuration failure, upstream quota, malformed responses, and outage. CI uses injected/mocked responses only.
+- Keep real locations and fictional offers separate. The current `DemoStore` includes products and assumes local numeric identities; add a location-only type/view rather than pretending real stores have fixture inventory. Real location success must not imply price availability. Existing mock comparison can remain explicitly labeled until a later pricing mission.
+- Keep the existing radius disclaimer until this flow is implemented and verified; then replace it with ZIP-centroid/straight-line-distance and provider-limit explanations only in the live discovery view.
+
+Verification: mocked tests cover coordinates/Haversine, 1/5/10-mile eligibility, boundary inclusion, duplicate IDs, order, strict request parameters, provider request shape, complete record normalization, missing key, quota, network failure, malformed JSON/data, mismatched country/postcode, empty results, truncation, and aborted requests. Full suite 46 tests, lint, typecheck, and production build pass. Live checks did not call Geoapify because the configured key was unavailable. Mission 1.1 remains IN PROGRESS for live/interactive acceptance and the outstanding Mission 1 prerequisite.
+
 ## Continuous integration — Mission 0.2
 
 Finalized 2026-11-30 UTC: hosted push run [46291444962](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46291444962) and PR run [46330587227](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46330587227) both passed all verification steps on Ubuntu. Results are visible on [PR #12](https://github.com/sab-chen2/grocery-deal-hunter/pull/12). This supersedes the earlier pending-hosted-verification notes below. Mission 0.2 is COMPLETED; Mission 1 remains unstarted. No application changes or repeated local verification were needed.

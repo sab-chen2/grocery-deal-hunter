@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useShoppingList } from './use-shopping-list';
 import ShoppingListPanel from './shopping-list-panel';
+import NearbyStores from './nearby-stores';
 import ItemPriceComparison from './item-price-comparison';
 import { dollars, type DemoStore, type ProductOffer } from '@/src/demo-store';
 import { compareOffers } from '@/src/compare-offers';
@@ -116,13 +117,15 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
       </form>
       <p id="zip-hint"><span className="demo-dot" /> Demo prices <span className="location-detail">· Try Brooklyn, 11201</span></p>
     </div>
-    <p id="radius-hint" className="section-description">Radius is saved as a preference only. Demo stores match the ZIP exactly; distance filtering is not implemented.</p>
+    <p id="radius-hint" className="section-description">Nearby store discovery uses your confirmed radius. Demo price comparisons remain fictional and match the ZIP exactly.</p>
     {locationError && <p id="location-error" className="notice error" role="alert">{locationError}</p>}
     <p className="section-description" role="status">Confirmed ZIP: <strong>{initialZip}</strong> · Preferred radius: {preferences.radius} {preferences.radius === 1 ? 'mile' : 'miles'}.{pendingLocation && ' You have unapplied location changes.'}</p>
     <label className="coupon-toggle"><input type="checkbox" checked={coupons} onChange={event => preferences.update({ coupons: event.target.checked })} /> Include prices that need a coupon</label>
     {!preferences.canSave && <p role="status">Preferences will last for this page session because browser storage is unavailable.</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
     <p className="sr-only" role="status">{announcement}</p>
+
+    <NearbyStores key={`${initialZip}:${preferences.radius}`} zip={initialZip} radius={preferences.radius} />
 
     <div className="shop-layout">
       <div className="shop-main">

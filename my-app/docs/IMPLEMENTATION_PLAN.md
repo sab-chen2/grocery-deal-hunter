@@ -317,6 +317,46 @@ Interactive verification remains blocked: browser inventory reports the browser 
 
 This follow-up additionally modifies `app/components/location-link.tsx`, `src/comparison-prerequisites.ts`, `src/shopping-preferences.ts`, `app/components/store-explorer.tsx`, and adds `tests/comparison-prerequisites.test.mjs`; system design updated with the validation contract. Mission 1 remains IN PROGRESS; no later mission started. User authorized committing/pushing current progress; no merge or deployment is included.
 
+## Mission 1.1 — Real Grocery Store Discovery
+
+Status: IN PROGRESS (Geoapify approved; discovery implementation and mocked verification complete, live/interactive acceptance pending)
+
+Dependency: Mission 1 COMPLETED. Mission 1 still lacks verified desktop/mobile acceptance. Following provider evaluation, the user directed use of Geoapify with `geoapify_api` in `.env`; implementation below follows that instruction, but neither mission is marked complete and the remaining prerequisite is not treated as verified.
+
+### Phase A — provider evaluation
+
+- [x] Inspect current location workflow, mock provider, and Mission 1 status.
+- [x] Compare Google Geocoding/Places, OSM Nominatim/Overpass, and Geoapify using official documentation (2026-11-30); see SYSTEM_DESIGN for comparison and source links.
+- [x] Recommend Geoapify free plan for the initial location-only MVP, subject to provider approval and local coverage checks. This is a fit assessment, not a measured accuracy result.
+- [x] User approved Geoapify and specified the server-side variable name `geoapify_api`; no paid plan or account creation authorized.
+- [ ] Verify that the key is saved and usable. A presence-only check found no nonempty `geoapify_api` in `my-app/.env`; no secret values were printed. User was asked to save the key locally, not paste it into chat.
+- [ ] Verify Mission 1 interactive acceptance before Phase B.
+
+### Phase B — implementation after both gates
+
+- [x] Add server-side ZIP geocoding and provider-independent discovery interface; no database/pricing changes.
+- [x] Implement `GET /api/stores?zip={zip}&radius={radius}` with strict single-value ZIP/radius validation, 15-second total timeout, sanitized provider errors, and server-only credentials.
+- [x] Normalize complete records; namespace/deduplicate IDs, calculate Haversine distance, filter inclusively within radius, and sort by distance/ID.
+- [x] Connect confirmed location to a real-location-only section on home/compare; include loading/error/empty/retry states. Interactive verification pending.
+- [x] Display Geoapify/OSM attribution and a 200-result cap notice; describe live radius filtering separately from ZIP-only demo pricing. Do not claim live verification before the key is usable.
+- [x] Keep fictional pricing separate: no demo offers are assigned to discovered real stores.
+- [x] Add mocked provider/route/distance tests; no paid calls in automated tests.
+- [x] Run automated verification: 46 tests, lint, typecheck, and production build pass; five discovery tests additionally pass after final provider/category refinements.
+- [ ] Run approved live ZIP/radius coverage verification once `geoapify_api` is saved and available; interactive acceptance and Mission 1 prerequisite remain unverified.
+
+### Acceptance criteria
+
+- [ ] Valid ZIP returns actual nearby grocery locations; every returned store has provider-scoped stable ID, name, address, valid coordinates, and calculated distance.
+- [ ] Selected radius changes eligibility where locations exist in the additional area; all returned results are within radius. Do not require every radius to produce different stores in sparse areas.
+- [ ] ZIP centroid and straight-line distance limitations are visible, as are provider result caps/truncation.
+- [ ] External errors are understandable and credentials remain server-side.
+- [ ] Grocery lists, confirmed preferences, and demo comparison remain intact; real stores do not acquire simulated prices.
+- [ ] Mocked automated verification passes; live verification passes with approved credentials.
+
+### Verification and remaining gates
+
+Phase A sources remain below in SYSTEM_DESIGN. Implementation uses `src/store-discovery.ts` (provider interface/Haversine/filter/sort), `src/server/geoapify.ts`, `app/api/stores/route.ts`, and `app/components/nearby-stores.tsx`; StoreExplorer and CSS connect the view. `tests/store-discovery.test.mjs` mocks all external calls. Full suite: 46 tests pass, lint/typecheck/build pass. Final category/provider refinements also pass targeted discovery tests and a fresh production build, including TypeScript; diff check passes. No credentials were printed or committed; no live requests were made because configuration was absent. Live store accuracy, radius result sets, and interactive layout are unverified. No commit/push/merge or Mission 1.2 work. Suggested commit: `feat: discover nearby grocery locations with Geoapify`.
+
 ## Mission 2 — Individual Price Comparison
 
 Status: NOT STARTED

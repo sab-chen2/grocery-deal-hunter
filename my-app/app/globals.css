@@ -236,6 +236,12 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } button, .button { transition: none; } }
 
 .mobile-list-button { display: none; }
+.nearby-stores { margin-top: 32px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.nearby-stores > p { margin: 12px 0; }
+.nearby-store-list { list-style: none; margin: 16px 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.nearby-store-list li { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 16px 4px; }
+.nearby-store-list li div { min-width: 0; overflow-wrap: anywhere; }
+.nearby-store-list strong { white-space: nowrap; }
 .location-bar form { flex-wrap: wrap; }
 .location-bar select { min-height: 44px; font-size: 16px; }
 .mobile-list-drawer { border: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 0; width: 100%; max-width: 600px; max-height: 85dvh; margin: auto auto 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
