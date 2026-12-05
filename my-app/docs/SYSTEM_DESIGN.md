@@ -1,5 +1,12 @@
 # GroceryHunter — System Design
 
+## Mission 2 implementation - 2026-12-04
+
+ItemPriceComparison now uses native details/summary product cards, first open by default, below existing strategy summaries. Catalog metadata from /api/pricing supplies brand/package size even without an eligible offer. Expanded cards mount ten store rows per page; closed bodies are unmounted. Rows show real addresses/straight-line distances with explicitly simulated package/quantity prices, differences, coupon requirements and known offer expiry. Missing offers remain unavailable, never zero. Existing compareOffers cent totals/coupon selection remain shared; store name then stable ID break price ties, and explicit available: false offers are excluded. The store type now retains optional distanceMeters already returned by the API.
+
+Edit List, applied ZIP/radius/coupon preferences and loading/error/retry remain in StoreExplorer; no schema, API, storage or provider contract changes. Six TSX handler/render-wiring tests supplement existing pricing/persistence tests, using installed TypeScript and a mocked hook harness without DOM dependencies. All 58 tests, lint, typecheck and production build pass (fonts required a network-enabled build retry). Browser keyboard/mobile/navigation acceptance remains pending; implementation is not a claim of interactive verification. Historical inventories below describe earlier baselines.
+
+
 ## Mission 1 implementation update
 
 Follow-up verification: `comparison-prerequisites.ts` now guards both homepage navigation and direct comparison rendering against empty/custom lists, invalid quantities, invalid ZIP, or pending location drafts. `resolveZip` defines URL/saved/default precedence and is reused by Explorer and global location links; links read current URL query inside Suspense to honor explicit ZIPs even on direct list-page navigation. Invalid/multiple ZIP parameters fall back to saved/default values. Tests verify these rules and restored-list compatibility. Browser host unavailable/native access timed out; interactive acceptance remains pending.

@@ -135,7 +135,6 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
         <div className="section-heading"><div><p className="eyebrow">{comparison ? '02 / FIND YOUR FAVORITE' : '01 / BUILD YOUR BASKET'}</p><h2>{comparison ? 'A good deal, your way.' : 'What’s on your list?'}</h2></div>{comparison && <Link className="text-link" href={searchHref}>Edit list ↗</Link>}</div>
         {status === 'loading' && <div className="empty-state" role="status"><span className="loading-dot" /><h3>Checking the shelves…</h3><p>Finding listed products and prices in {initialZip}.</p></div>}
         {status === 'error' && <div className="empty-state" role="alert"><h3>We couldn’t get prices just yet.</h3><p>{loadError || 'Your list is safe. Try again in a moment.'}</p><button onClick={() => { setStatus('loading'); setRetry(value => value + 1); }}>Try again</button></div>}
-        {comparison && readyToCompare && <ItemPriceComparison result={result} zip={initialZip} />}
 
         {!comparison && <>
           <p className="section-description">Choose the product and size you usually buy. Or jot down an item in your list.</p>
@@ -174,6 +173,7 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
             <details open={index === 0}><summary>What’s in this basket</summary><ul>{basket.lines.map(line => <li key={line.item.id}><span>{line.item.quantity} × {line.item.name}<small>{line.item.size}{line.couponApplied && line.offer.coupon ? ` · Coupon required${line.offer.coupon.code ? `: ${line.offer.coupon.code}` : ''}` : ''}</small></span><strong>{dollars(line.cents / 100)}</strong></li>)}</ul></details>
           </article>) : <div className="empty-state"><h3>No single store has every listed item.</h3><p>Try “Split & save” for individual offers, or adjust your list or ZIP.</p><Link className="text-link" href={searchHref}>Edit my search →</Link></div>)}
           <p className="fine-print">Simulated prices, discounts, and availability. Not actual retailer offers or confirmed stock. Estimates exclude tax and travel.</p>
+          {readyToCompare && <ItemPriceComparison result={result} zip={initialZip} products={products} />}
         </>}
       </div>
       <aside className="list-sidebar"><ShoppingListPanel />

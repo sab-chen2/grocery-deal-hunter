@@ -4,7 +4,7 @@ export type ProductOffer = {
   coupon: { code: string | null; price: number } | null;
   simulated?: boolean; available?: boolean;
 };
-export type DemoStore = { id: number | string; name: string; address: string; latitude: number; longitude: number; zipCode?: string; products?: ProductOffer[] };
+export type DemoStore = { id: number | string; name: string; address: string; latitude: number; longitude: number; zipCode?: string; distanceMeters?: number; products?: ProductOffer[] };
 
 export type GroceryStore = DemoStore & { source: 'demo' };
 
