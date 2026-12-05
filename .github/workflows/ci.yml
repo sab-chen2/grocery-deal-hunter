@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: my-app
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: grocery_deal_hunter_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d grocery_deal_hunter_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: 'postgresql://ci_user:ci_password@localhost:5432/grocery_deal_hunter_test'
+      RATE_LIMIT_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      APP_ORIGIN: 'http://localhost:3000'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: my-app/.node-version
+          cache: npm
+          cache-dependency-path: my-app/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply database migrations
+        run: npx prisma db migrate --yes
+
+      - name: Verify database migration status
+        run: npx prisma migration status
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build production application
+        run: npm run build
