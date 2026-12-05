@@ -24,11 +24,11 @@ test('invalid email and absent credentials are rejected', () => {
 });
 
 test('signup enforces password length and confirmation', () => {
-  for (const password of ['', 'short', 'x'.repeat(129)]) {
+  for (const password of ['', 'short', 'x'.repeat(11), 'x'.repeat(129)]) {
     assert.ok(readCredentials(credentials(undefined, password), true).error);
   }
-  assert.equal(readCredentials(credentials(undefined, 'password', 'different'), true).error, 'Your passwords do not match.');
-  for (const password of ['x'.repeat(8), 'x'.repeat(128)]) {
+  assert.equal(readCredentials(credentials(undefined, 'password1234', 'different'), true).error, 'Your passwords do not match.');
+    for (const password of ['x'.repeat(12), 'x'.repeat(128)]) {
     assert.equal(readCredentials(credentials(undefined, password), true).error, undefined);
   }
 });
