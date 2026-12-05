@@ -12,8 +12,13 @@ Build Grocery List → Compare Prices & Choose Shopping Plan → Shopping Checkl
 
 ### Location Configuration
 
-- ZIP code input.
-- Configurable search radius.
+- Five-digit ZIP code input, preserving leading zeros.
+- Preferred radius: 1, 5, or 10 miles (default 5).
+- ZIP and radius fields are drafts until Apply location is selected. Invalid drafts leave the confirmed location unchanged; Cancel changes restores the confirmed values.
+- Display confirmed ZIP/radius separately; comparison navigation requires unapplied drafts to be applied or canceled.
+- Persist confirmed ZIP/radius in browser storage. A valid explicit URL ZIP takes precedence over the saved ZIP; otherwise restore the saved location.
+- Store discovery uses the confirmed radius and actual Geoapify locations, with straight-line distances, attribution and result-cap notices. Price comparisons use PostgreSQL-backed simulated profiles assigned consistently by real store ID. All prices, discounts and availability are simulated, not actual retailer offers. Configuration/database failures are shown explicitly; no static prices are substituted.
+- Discovery runs in the background through the existing combined pricing request; do not show a standalone discovered-store directory. Show real store names, addresses and distances only in One Store, Split & Save, individual price cards and plan review. Keep loading/error/empty-location and result-limit messages in the existing results area, with Geoapify/OpenStreetMap attribution beneath it.
 - Coupon preference.
 
 ### Product Discovery
@@ -40,7 +45,8 @@ Display two shopping strategies at the top of the page.
 **One Store**
 
 - Default shopping strategy.
-- Rank complete baskets by estimated total.
+- Rank complete baskets by estimated total. Select the highest-ranked complete basket by default, with a native radio control on each comparison card and a clear selected border/status. Restore a confirmed alternative when available.
+- Select a different store directly on its card to update plan review; reveal further ranked cards in place. Basket expansion is independent of selection. Do not use a location dropdown or silently select incomplete baskets when no complete basket exists.
 - Display store location, total, and item coverage.
 
 **Split & Save**
@@ -49,33 +55,26 @@ Display two shopping strategies at the top of the page.
 - Display potential savings and number of stops.
 - Clearly identify incomplete shopping plans.
 
-### Individual Product Comparison
+### Compare Individual Prices
 
-Use expandable product cards containing:
+Use a compact product grid: three columns on wide content, two on medium content, one on narrow/mobile content. Each aligned card shows a generic local product illustration, name, brand/package, selected quantity, lowest eligible package price, quantity-adjusted total when greater than one, and three best eligible store offers with name/distance/price and a small coupon indicator.
 
-- Product name, brand, package size, and quantity.
-- Lowest available package price.
-- Available store offers.
-- Price differences for the requested quantity.
-- Store addresses.
-- Coupon requirements and expiration information.
+Compare More Stores opens a bounded accessible comparison dialog. Show full addresses, detailed coupon requirements and expiry only there. Paginate ten eligible offers per page; unavailable/missing-price listings are a separate view. Keep stable price sorting, no-price wording and simulation labels. Close/Escape returns users to the grid rather than growing cards vertically. Do not automatically expand the first product.
 
-Expand the first product card by default.
+Images are generic OpenMoji illustrations under CC BY-SA 4.0, stored locally as WebP with source/license attribution. They are not actual branded product photographs. Use Next Image, contain sizing, alt text and a placeholder for missing/failed images. Provide an Edit List action that preserves existing selections and applied location preferences.
 
-Provide an Edit List action that preserves existing selections.
+### Shopping Plan Summary
 
-### Shopping Plan Review
+Before confirmation, show a compact cream/green summary with:
 
-Before confirmation, display:
+- Selected strategy and physical store names with concise addresses.
+- Prominent estimated total; explicit incomplete status and partial subtotal when needed.
+- Product coverage, unique store-stop count and distance for a single stop.
+- Number of assigned products whose eligible price requires a coupon (not package quantities).
+- Savings only when positive and supported by a comparable complete-basket baseline.
+- Missing-product warnings, simulated pricing/availability disclosure and prominent Use This Plan.
 
-- Selected stores.
-- Product assignments.
-- Estimated basket total.
-- Number of stops.
-- Estimated savings.
-- Missing items and coupon requirements.
-
-Provide a Use This Plan action.
+Do not repeat dataset version, ZIP/radius/coupon preference text or the detailed product breakdown. Product details are already accessible in comparison results; all assignments, quantities, prices, coupon details, physical IDs, full addresses and applied context remain in the confirmed plan for the future checklist. Only complete plans may be confirmed. Applied-input changes invalidate confirmation; unapplied drafts do not. Show session-only feedback if browser storage is unavailable. A changed pricing dataset or expired known offer requires new confirmation.
 
 ## Step 3 — Shopping Checklist (`/shopping-trip`)
 

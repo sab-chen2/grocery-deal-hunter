@@ -1,0 +1,284 @@
+[
+  {
+    "id": "table.PricingProfile",
+    "label": "Create table \"PricingProfile\"",
+    "summary": "Creates table \"PricingProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PricingProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PricingProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PricingProfile\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PricingProfile\"",
+        "sql": "CREATE TABLE \"public\".\"PricingProfile\" (\n  \"datasetVersion\" text NOT NULL,\n  \"label\" text NOT NULL,\n  \"profileId\" text NOT NULL,\n  \"profileIndex\" int4 NOT NULL,\n  PRIMARY KEY (\"profileId\"),\n  CONSTRAINT \"profile_index_range_08fe743c\" CHECK (\"profileIndex\" >= 0 AND \"profileIndex\" < 20)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PricingProfile\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PricingProfile\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.SimulatedOffer",
+    "label": "Create table \"SimulatedOffer\"",
+    "summary": "Creates table \"SimulatedOffer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "SimulatedOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"SimulatedOffer\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"SimulatedOffer\"",
+        "sql": "CREATE TABLE \"public\".\"SimulatedOffer\" (\n  \"available\" bool NOT NULL,\n  \"couponCents\" int4,\n  \"couponCode\" text,\n  \"productId\" int4 NOT NULL,\n  \"profileId\" text NOT NULL,\n  \"regularCents\" int4 NOT NULL,\n  \"saleCents\" int4,\n  \"validFrom\" timestamptz,\n  \"validUntil\" timestamptz,\n  PRIMARY KEY (\"profileId\", \"productId\"),\n  CONSTRAINT \"simulated_offer_money_bb12863e\" CHECK (\"regularCents\" >= 0 AND (\"saleCents\" IS NULL OR (\"saleCents\" >= 0 AND \"saleCents\" <= \"regularCents\")) AND (\"couponCents\" IS NULL OR (\"couponCents\" >= 0 AND \"couponCents\" <= COALESCE(\"saleCents\", \"regularCents\") AND \"couponCode\" IS NOT NULL))),\n  CONSTRAINT \"simulated_offer_validity_b4c1f6e4\" CHECK (\"validFrom\" IS NULL OR \"validUntil\" IS NULL OR \"validFrom\" < \"validUntil\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"SimulatedOffer\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PricingProfile.PricingProfile_datasetVersion_profileIndex_key",
+    "label": "Add unique constraint on \"PricingProfile\" (datasetVersion, profileIndex)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PricingProfile_datasetVersion_profileIndex_key",
+        "table": "PricingProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PricingProfile_datasetVersion_profileIndex_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PricingProfile_datasetVersion_profileIndex_key",
+          "public",
+          "\"public\".\"PricingProfile\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PricingProfile_datasetVersion_profileIndex_key\"",
+        "sql": "ALTER TABLE \"public\".\"PricingProfile\" ADD CONSTRAINT \"PricingProfile_datasetVersion_profileIndex_key\" UNIQUE (\"datasetVersion\", \"profileIndex\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"PricingProfile_datasetVersion_profileIndex_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PricingProfile_datasetVersion_profileIndex_key",
+          "public",
+          "\"public\".\"PricingProfile\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SimulatedOffer.SimulatedOffer_productId_idx_5858600a",
+    "label": "Create index \"SimulatedOffer_productId_idx_5858600a\" on \"SimulatedOffer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SimulatedOffer_productId_idx_5858600a",
+        "table": "SimulatedOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SimulatedOffer_productId_idx_5858600a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer_productId_idx_5858600a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SimulatedOffer_productId_idx_5858600a\"",
+        "sql": "CREATE INDEX \"SimulatedOffer_productId_idx_5858600a\" ON \"public\".\"SimulatedOffer\" (\"productId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SimulatedOffer_productId_idx_5858600a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer_productId_idx_5858600a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.SimulatedOffer.SimulatedOffer_profileId_idx_d9cdfcaf",
+    "label": "Create index \"SimulatedOffer_profileId_idx_d9cdfcaf\" on \"SimulatedOffer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "SimulatedOffer_profileId_idx_d9cdfcaf",
+        "table": "SimulatedOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"SimulatedOffer_profileId_idx_d9cdfcaf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer_profileId_idx_d9cdfcaf\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"SimulatedOffer_profileId_idx_d9cdfcaf\"",
+        "sql": "CREATE INDEX \"SimulatedOffer_profileId_idx_d9cdfcaf\" ON \"public\".\"SimulatedOffer\" (\"profileId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"SimulatedOffer_profileId_idx_d9cdfcaf\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"SimulatedOffer_profileId_idx_d9cdfcaf\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SimulatedOffer.SimulatedOffer_profileId_fkey",
+    "label": "Add foreign key \"SimulatedOffer_profileId_fkey\" on \"SimulatedOffer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SimulatedOffer_profileId_fkey",
+        "table": "SimulatedOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SimulatedOffer_profileId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SimulatedOffer_profileId_fkey",
+          "public",
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SimulatedOffer_profileId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SimulatedOffer\"\nADD CONSTRAINT \"SimulatedOffer_profileId_fkey\"\nFOREIGN KEY (\"profileId\")\nREFERENCES \"public\".\"PricingProfile\" (\"profileId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SimulatedOffer_profileId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SimulatedOffer_profileId_fkey",
+          "public",
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.SimulatedOffer.SimulatedOffer_productId_fkey",
+    "label": "Add foreign key \"SimulatedOffer_productId_fkey\" on \"SimulatedOffer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "SimulatedOffer_productId_fkey",
+        "table": "SimulatedOffer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"SimulatedOffer_productId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SimulatedOffer_productId_fkey",
+          "public",
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"SimulatedOffer_productId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"SimulatedOffer\"\nADD CONSTRAINT \"SimulatedOffer_productId_fkey\"\nFOREIGN KEY (\"productId\")\nREFERENCES \"public\".\"Product\" (\"productId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"SimulatedOffer_productId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "SimulatedOffer_productId_fkey",
+          "public",
+          "\"public\".\"SimulatedOffer\""
+        ]
+      }
+    ]
+  }
+]

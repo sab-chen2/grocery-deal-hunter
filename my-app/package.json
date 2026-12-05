@@ -13,7 +13,9 @@
     "test:frontend": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:auth": "vitest run",
     "contract:emit": "prisma contract emit",
-    "db:seed:demo": "node scripts/seed-demo.mjs"
+    "db:seed:demo": "node scripts/seed-demo.mjs",
+    "db:seed:simulated": "node --experimental-strip-types scripts/seed-simulated.mjs",
+    "db:verify:simulated": "node --experimental-strip-types scripts/verify-pricing-db.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.1.3",

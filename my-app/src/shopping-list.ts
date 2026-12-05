@@ -25,11 +25,18 @@ export function parseShoppingList(serialized: string | null): ShoppingItem[] {
     const parsed: unknown = JSON.parse(serialized);
     if (!Array.isArray(parsed)) return [];
     const ids = new Set<string>();
+    const identities = new Set<string>();
     return parsed.filter((item): item is ShoppingItem => {
       if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !item.id || item.id.length > 150 || ids.has(item.id) || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 100 || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_QUANTITY) return false;
       if (item.productId !== undefined && (!Number.isInteger(item.productId) || !Number.isFinite(item.productId))) return false;
       if (item.size !== undefined && (typeof item.size !== 'string' || item.size.length > 100)) return false;
-      ids.add(item.id); return true;
-    }).slice(0, 200).map(({ id, name, quantity, productId, size }) => ({ id, name: name.trim(), quantity, ...(productId !== undefined ? { productId } : {}), ...(size !== undefined ? { size } : {}) }));
+      const identity = item.productId !== undefined ? `product:${item.productId}` : `custom:${item.name.trim().replace(/\s+/g, ' ').toLowerCase()}`;
+      if (identities.has(identity)) return false;
+      ids.add(item.id); identities.add(identity); return true;
+    }).slice(0, 200).map(({ name, quantity, productId, size }) => {
+      const cleaned = name.trim().replace(/\s+/g, ' ');
+      const id = productId !== undefined ? `product:${productId}` : `custom:${cleaned.toLowerCase()}`;
+      return { id, name: cleaned, quantity, ...(productId !== undefined ? { productId } : {}), ...(size !== undefined ? { size } : {}) };
+    });
   } catch { return []; }
 }

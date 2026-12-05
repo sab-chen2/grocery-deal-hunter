@@ -1,6 +1,166 @@
 # GroceryHunter — System Design
 
+## Local develop merge - 2026-12-05
+
+Merged develop authentication/security/Next.js 16.5 dependencies with frontend discovery/simulated-pricing/plan UI. Root layout combines LocationLink/eager logo with AuthNavigation. src/prisma/db.ts retains lazy getDatabase/createDatabase and supplies a lazy db.orm compatibility export for develop's auth/health callers. GET /api/stores preserves both contracts: no parameters returns database catalog fields; ZIP/radius requests use Geoapify, validated before provider access. New regression tests cover the navigation composition and catalog success/sanitized failure/discovery validation.
+
+Combined contract source preserves both feature branches' models. Contract artifacts were regenerated with Prisma, not manually reconciled. Hash 98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3 is reached through two generated additive bridges: auth/rate-limit head 4fe9b854... -> combined adds simulated pricing; pricing head 83f1876d... -> combined adds auth fields/rate limiting. Historical migrations are untouched. Both paths were applied only to new disposable localhost databases with Product plus offer/user sentinel preservation verified, then cleaned up. Existing database/environment files remain unchanged. Application auth requires an approved migration/configuration before use on existing targets.
+
+CI now uses isolated PostgreSQL/migrations and npm test combines offline frontend with auth unit/integration suites. Full merged result: 78 Node frontend tests plus 77 Vitest auth/API tests across 19 files passed, no skipped tests. Typecheck passed; lint has no errors and one inherited unused-parameter warning in rate-limit/client-identifier.ts. Production build required network-enabled retry for existing fonts. Browser feature acceptance for earlier missions remains pending; no new mission begun.
+
+
+## Store-directory UI simplification - 2026-12-04
+
+Removed the standalone grocery-store directory and its scroll/layout styles. Existing StoreExplorer loading/error/retry, empty-location and capped/omitted-result notices now accompany the catalog/comparison results directly. Attribution is a compact Geoapify/OpenStreetMap paragraph below results; simulation disclaimers remain visible. Store identities/addresses/distances remain in One Store, Split & Save, individual comparisons and plan review only. StoreExplorer still makes the same combined /api/pricing request with applied ZIP/radius; server discovery, /api/stores, geographic filtering, PostgreSQL pricing profiles and assignment logic are unchanged. No extra request, replacement store list, schema or dependency introduced.
+
+
+## Mission 3 implementation - 2026-12-04
+
+### Comparison and review
+
+compareOffers still owns eligibility and all money calculations. Its existing listings/complete baskets/best offers/split total are preserved. It now also exposes incompleteBaskets (eligible lines, missing items, partial cent total) and splitOffers (price-equivalent physical-store assignments). Split ties are resolved in deterministic product order: fewest cheapest candidates, then item ID. Each product reuses an already-assigned store where possible, otherwise shortest known distance, then stable store ID; unknown distance sorts last. This greedy heuristic cannot increase the cheapest-item total and makes no minimum-stop or route-optimality claim. Display-oriented bestOffers retain existing name/ID price ties for individual cards.
+
+ShoppingStrategies preserves One Store as default and existing complete ranking and split summaries. Complete basket cards are directly selectable through a native radio group, with a selected border/status; the highest-ranked complete basket is selected by default, or a confirmed alternative is restored. Three cards appear initially, with further ranked cards revealed three at a time in the same comparison interface; a restored selection is kept visible. The radio label covers only the card summary; native expandable basket details sit outside it, keeping selection and expansion independent. No location dropdown/modal/store directory is rendered. Incomplete baskets remain separate with ten-per-page browsing and no selection action; absent complete baskets never select a partial location implicitly. Address rendering strips a duplicate leading store name at a comma/semicolon separator; raw provider/stored addresses are preserved. The default plan review is a compact summary: selected strategy, store names/concise addresses, prominent total, product coverage, unique stops, distance when there is one stop, and assigned coupon-product count. It omits the duplicated product breakdown, dataset version and applied preference text. Positive supported savings appear only with a complete comparable basket baseline; zero/negative/unknown savings remain absent from the summary while existing comparison-result messaging is retained. Incomplete warnings and Use This Plan remain; only complete plans confirm. Summary fields are derived from the existing PlanDraft without changing prices or serialized data. Full assignments, quantities, unit/line cents, coupon/expiry, physical IDs, full addresses, applied context/dataset/timestamp and validation/persistence remain intact for Mission 4. Simulation labels and tax/travel exclusions remain visible. Native controls and responsive CSS are implemented; visual/native-keyboard acceptance remains pending.
+
+### ShoppingPlan v1 contract for Mission 4
+
+src/shopping-plan.ts exports PlanContext, PlanLine, PlanStore, PlanDraft, ShoppingPlan, reviewShoppingPlan, confirmShoppingPlan and readConfirmedPlan. The contract contains:
+
+- version: 1, pricingSource: simulated, strategy: one-store or split, complete: true, confirmedAt ISO timestamp.
+- context: applied five-digit ZIP, radius (1/5/10), coupon preference, fetched pricing dataset version and selected product identities/quantities; inputKey is a deterministic serialization, independent of item order and display-name changes.
+- stores: grouped string physical store IDs with real names, addresses, nullable coordinates/straight-line distance, item/product IDs, product metadata/quantities, unit/line cents, coupon-required/code, known expiry and cent subtotals.
+- totalCents, partialSubtotalCents, comparable baselineCents/savingsCents (nullable), covered/requested product counts, unique stopCount, missingProducts. Confirmed plans require full coverage and an empty missingProducts array; incomplete drafts remain reviewable but are not persisted as confirmed.
+
+readConfirmedPlan(serialized, currentAppliedContext) is the required consumption boundary for Mission 4. It checks version/source/strategy, supported applied inputs and dataset version, canonical input identity, product/store uniqueness, quantities, coupon preference, known expiry, nonnegative safe integer cents and arithmetic, complete coverage, stop count, subtotals/total and savings consistency. It returns null for malformed/stale plans or unknown dataset. Cached prices are simulated estimates and must never be treated as trusted server prices. Do not read raw storage JSON as a valid plan or substitute a compile-time dataset for the current pricing response. Mission 4 must obtain current inputs/dataset before consuming confirmation.
+
+### Browser persistence and invalidation
+
+use-shopping-plan.ts uses the existing useSyncExternalStore/localStorage/listener pattern, with grocery-deal-hunter:shopping-plan:v1 as a separate key. It validates against applied context on every consumption, hides invalid snapshots synchronously and removes them in an effect. Dataset context comes from the existing /api/pricing response; an unknown dataset yields no confirmed plan without prematurely deleting stored confirmation during loading.
+
+Existing list/preference mutation paths clear plan storage synchronously only when meaningful applied products/quantities/ZIP/radius/coupon settings change. This works away from /compare and prevents changing then reverting inputs from reviving confirmation. Storage events synchronize plan changes and invalidate on meaningful list/preference edits in other tabs; no-op writes and item reordering retain confirmation. Draft location fields never enter plan context or invalidate saved confirmation. Failed writes/removal retain conservative in-memory state and report session-only persistence. Actual navigation/refresh and multi-tab browser behavior remain to be observed; tests exercise fresh hook instances and mocked storage events.
+
+No API/schema/provider/dependency changes, shopping-trip UI or migration/seed operations. Final checks after compact plan-summary refinement (2026-12-05): 77 tests (18 plan tests), lint, typecheck and production build pass; browser host unavailable. Mission 2 remains acceptance-pending despite its committed implementation. Historical sections below record their earlier baselines.
+
+
+## Mission 2 grid refinement - 2026-12-05
+
+ItemPriceComparison is now Compare Individual Prices, a full-width grid below the strategy/list row. Container queries use 1/2/3 columns based on the section width (560px and 900px thresholds), avoiding a three-column grid squeezed into the sidebar's main column. Cards retain cream/green styles and show a contained image, product metadata/quantity, lowest eligible package price, multi-quantity total and three cheapest eligible real-store offers with distance and compact coupon badge. Existing compareOffers totals and name/ID sorting remain unchanged.
+
+Compare More Stores opens a native modal dialog with full addresses, cent-based line totals/differences, detailed applied coupon/code and known offer expiry. Eligible and unavailable listings have separate views, ten rows per page, page clamping on result changes and reset on filter/reopen. Detailed rows mount only while open; compact previews remain at three. Native dialog close/Escape semantics handle dismissal/focus restoration; actual browser focus/layout verification remains pending. Leading duplicate store names are stripped only from displayed addresses. Missing prices never become zero; actual zero offers remain eligible.
+
+src/product-images.ts maps the 15 existing negative catalog IDs to local WebP files, with a shared placeholder. Next Image provides responsive local delivery; CSS uses consistent contain sizing and alt text describes generic illustration versus placeholder. No schema or image-provider API. public/products contains 16 transparent 384px WebP images, original SVG sources, source URLs/conversion notes and OpenMoji's CC BY-SA 4.0 license. Visible image attribution/license links appear with the simulation disclaimer; generic category/ingredient illustrations do not assert actual retailer brands/packaging/cuts. Sources downloaded during development only. All WebP files together are 93,770 bytes.
+
+Final verification: 75 tests, lint, typecheck, production build and diff checks pass. Seven comparison tests use the existing hook/event-handler harness and mocked Next Image, including asset ID/format/dimension/fallback checks. The asset contact sheet was inspected locally. No real browser layout/dialog-focus or optimized-image HTTP endpoint verification claimed. One Store, Split & Save, confirmation, API discovery and pricing assignments remain unchanged. Historical inventories below describe earlier baselines.
+
+## Mission 1 implementation update
+
+Follow-up verification: `comparison-prerequisites.ts` now guards both homepage navigation and direct comparison rendering against empty/custom lists, invalid quantities, invalid ZIP, or pending location drafts. `resolveZip` defines URL/saved/default precedence and is reused by Explorer and global location links; links read current URL query inside Suspense to honor explicit ZIPs even on direct list-page navigation. Invalid/multiple ZIP parameters fall back to saved/default values. Tests verify these rules and restored-list compatibility. Browser host unavailable/native access timed out; interactive acceptance remains pending.
+
+Guest confirmed ZIP, preferred radius, and coupon settings use `grocery-deal-hunter:preferences:v1`, validated by `shopping-preferences.ts` and exposed by `use-shopping-preferences.ts` through `useSyncExternalStore`. Radius accepts only numeric 1, 5, or 10, defaulting to 5 for missing/invalid values; old ZIP/coupon records migrate on read without loss. Storage events synchronize tabs; failed writes retain memory state and display a warning. A valid explicit URL ZIP overrides saved preferences; otherwise the saved ZIP (or 11201) is used after hydration. Radius is restored from saved preferences. Location form fields are drafts: Apply location validates and saves both together; Cancel changes restores confirmed values. Invalid drafts do not overwrite storage, and unapplied ZIP/radius changes disable homepage comparison navigation. The URL synchronization effect runs when the route ZIP changes rather than on every preference edit, so applying location is not overwritten by an old route render.
+
+Catalog search includes brand and displays the lowest eligible package price using existing comparison logic. Mobile uses a native modal dialog with separate form IDs and the existing shared list editor; desktop retains the sidebar. The location form wraps on narrow screens. Radius selection is labeled preference-only: exact-ZIP mock filtering and all pricing calculations remain unchanged. No radius is sent to the demo API. Saved-list recovery deduplicates canonical product/custom-name identities (first valid record retained) and normalizes IDs so subsequent additions merge correctly. No backend or schema changes.
+
+Current Mission 1 verification: 17 targeted list/preference/comparison tests pass; full suite 41 tests pass with no skips, lint passes, typecheck passes, and production build passes. Browser inventory again reports the browser access host unavailable. Responsive appearance, drawer focus/Escape behavior, and interactive navigation/refresh acceptance remain unverified; Mission 1 stays IN PROGRESS pending those checks. Progress is being committed/pushed at the user?s request; no merge or later mission is included. Historical audit tables below describe the earlier baseline.
+
+## Mission 1.1 — provider evaluation (2026-11-30)
+
+Provider selection is approved: user directed Geoapify with server-only `geoapify_api` in `my-app/.env`. The key is now configured; approved live ZIP 11201 checks passed for 1/5/10-mile searches on 2026-11-30 (counts 133/198/198, all returned stores complete and within radius; larger searches truncated). Discovery interactive acceptance was subsequently confirmed by the user before Mission 1.2. The provider comparison remains research, not a comparative accuracy benchmark.
+
+### Implemented discovery flow
+
+`StoreExplorer` fetches the combined `/api/pricing?zip=...&radius=...` response using confirmed preferences, never draft input. Its component key includes confirmed ZIP/radius, so location changes clear old results and abort stale requests. The standalone `/api/stores` discovery API remains supported and is not separately requested by this UI. The server requires one valid five-digit ZIP and one radius of 1/5/10, reads only `process.env.geoapify_api`, geocodes an exact US postcode, then searches supermarket, convenience, produce, organic, and health-food categories. The provider-independent interface returns location-only records. A separate service computes Haversine distance, deduplicates provider-scoped IDs, inclusively filters by 1609.344 meters/mile, and sorts by distance with ID tie-breaking.
+
+At most 200 upstream results are requested per search, one geocode plus one Places call, with a 15-second overall deadline. Responses flag potential truncation and omitted incomplete listings. No automatic retries, database writes, or provider keys reach the client. Missing credentials return 503, unlocated ZIP 404, malformed requests 400, upstream quota 429 with Retry-After, timeout 504, and other upstream failures 502/503 with safe messages. Every response uses no-store. Geoapify/OpenStreetMap attribution appears below the existing results area; loading/error/empty-location and discovery-limit messages appear within that area. No standalone discovered-store directory is rendered. CI requires no credentials or external calls.
+
+The raw discovery endpoint has no product offers. Mission 1.2 below adds an explicitly simulated database pricing join through a separate endpoint. Existing `/api/demo/stores` remains solely for labeled demo catalog/comparison. This preserves grocery lists without pretending real locations have prices. ZIP-centroid/straight-line distance and incomplete-listing limits are visible. Live discovery setup and verification remain pending; a successful mocked radius test does not establish real local grocery coverage.
+
+Setup: save `geoapify_api=<your key>` in ignored `my-app/.env`, then restart Next.js. Do not use NEXT_PUBLIC, commit the file, or paste the key into chat. Only presence was checked. No account or paid plan was created.
+
+### Provider comparison
+
+| Criterion | Google Geocoding + Places | OSM Nominatim + Overpass | Geoapify Geocoding + Places |
+| --- | --- | --- | --- |
+| Coverage | Broad international service; regional differences apply. | Worldwide community map; completeness varies locally. | Worldwide open-data service; source coverage varies locally. |
+| Grocery accuracy | Place-type search for grocery/supermarkets; local benchmark required. | Explicit shop tags; missing/misclassified stores and incomplete addresses are possible. | Supermarket/food categories; same local completeness risks as underlying open data. |
+| Cost/quotas | Global list: geocoding 10,000 free events/month, then $5/1,000 at first paid tier; Nearby Search Pro 5,000 free/month, then $32/1,000. Field masks affect SKU; project rate quotas separate. | Public Nominatim max 1 request/sec application-wide. Public Overpass is shared/best-effort, with a broad guideline of 10,000 requests/day and 1 GB/day; not a commercial capacity commitment. Self-hosting costs infrastructure. | Free: 3,000 credits/day, up to 5 requests/sec. First paid plan: $59/month for 10,000 credits/day. Geocoding: 1 credit/request; Places limit <=20: 1 credit; larger queries cost more. |
+| Radius | Circle restriction and distance ranking; Nearby Search returns at most 20 places/request. | Overpass around queries; geocoding is a separate service. | Circle filter in meters, proximity ordering, pagination (up to 500/page). |
+| Identity | Place IDs, subject to lifecycle changes; do not identify by display name. | Namespace element type plus OSM ID; node/way duplicates and remapping need handling. | Provider place IDs and source IDs where available; namespace and deduplicate per provider. |
+| Attribution/storage | Google branding and applicable third-party attribution; storage restrictions with place-ID exceptions. | OSM attribution and ODbL obligations; public-service policies also apply. | Free-plan Geoapify/data-source attribution. Places FAQ permits caching/storage/redistribution; preserve underlying source-license obligations. |
+| Complexity | Moderate: two APIs, billing, field masks, policies and result cap. | Highest for a reliable app: separate services, shared capacity, tag/address normalization or self-hosting. | Lowest initial integration burden: geocoding and category discovery under one managed service/key. |
+
+The coverage/complexity assessments are architectural judgments, not a live accuracy comparison. Do not promise exhaustive stores, permanent IDs, complete addresses, or current operating status for any provider. Benchmark several approved US ZIPs, including urban/suburban/rural areas, before judging grocery relevance.
+
+Source references: [Google pricing](https://developers.google.com/maps/billing-and-pricing/pricing), [Nearby Search](https://developers.google.com/maps/documentation/places/web-service/nearby-search), [Google attribution/storage](https://developers.google.com/maps/documentation/places/web-service/policies), [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/), [Overpass capacity](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html), [OSM license](https://www.openstreetmap.org/copyright), [Geoapify pricing](https://www.geoapify.com/pricing/), [credit calculation](https://www.geoapify.com/pricing-details/), [Places reference](https://apidocs.geoapify.com/docs/places/), [geocoding reference](https://apidocs.geoapify.com/docs/geocoding/forward-geocoding/), [Places storage FAQ](https://www.geoapify.com/places-api/). Prices/terms must be rechecked before enabling a paid plan.
+
+### Recommendation and proposed integration
+
+Recommend Geoapify's free plan for this MVP: managed ZIP lookup plus grocery-category search, explicit radius support, and a bounded no-card entry plan. Approval is still required even for a free external service. Google is an alternative if measured local relevance justifies billing/policy overhead. Public OSM instances are suitable for limited experiments, not the default backend for a growing consumer app.
+
+After approval and Mission 1 completion:
+
+- Server geocodes a US ZIP, verifying country/postcode and finite coordinates rather than accepting the first fuzzy result. ZIP syntax validity alone does not establish geographic validity. Distances are from the ZIP representative point, not a user's home.
+- A small provider interface returns normalized locations: provider-scoped ID, name, formatted address, latitude/longitude, attribution. Do not reuse numeric demo store IDs or join by name. Missing identity/address/coordinates must be rejected or explicitly reported as incomplete, never invented.
+- `GET /api/stores?zip=11201&radius=5` accepts only one ZIP/radius value and radii 1/5/10. Convert miles with 1609.344 meters/mile; compute Haversine distances server-side, exclude out-of-radius records, deduplicate provider IDs, then sort by distance with deterministic ID tie-breaking.
+- Apply a bounded page/result budget and expose truncation. A larger radius changes eligible area but cannot guarantee a different or exhaustive result set. Test boundary distances and coordinate order explicitly.
+- Use server-only `geoapify_api` (the user's approved name), no NEXT_PUBLIC prefix, no client credential logging. Set bounded timeout/request budgets and rate-limit handling; distinguish invalid parameters, unmatched ZIP, no stores, configuration failure, upstream quota, malformed responses, and outage. CI uses injected/mocked responses only.
+- Keep real locations and fictional offers separate. The current `DemoStore` includes products and assumes local numeric identities; add a location-only type/view rather than pretending real stores have fixture inventory. Real location success must not imply price availability. Existing mock comparison can remain explicitly labeled until a later pricing mission.
+- Keep the existing radius disclaimer until this flow is implemented and verified; then replace it with ZIP-centroid/straight-line-distance and provider-limit explanations only in the live discovery view.
+
+Verification: mocked tests cover coordinates/Haversine, 1/5/10-mile eligibility, boundary inclusion, duplicate IDs, order, strict request parameters, provider request shape, complete record normalization, missing key, quota, network failure, malformed JSON/data, mismatched country/postcode, empty results, truncation, and aborted requests. Full suite 46 tests, lint, typecheck, and production build pass. Live checks did not call Geoapify because the configured key was unavailable. Mission 1.1 remains IN PROGRESS for live/interactive acceptance and the outstanding Mission 1 prerequisite.
+
+## Mission 1.2 - implemented database-backed simulated pricing
+
+### Approval and prerequisite
+
+The user confirmed pending Mission 1.1 interactive acceptance and approved the two additive models, integer cents, 20 immutable versioned slots and stateless assignments. Mission 1.1 is complete based on that report plus prior live/mocked checks; no new agent browser acceptance is claimed. Migration approval covers only confirmed isolated local development/test databases. No shared/production database was modified.
+
+### Physical schema
+
+Product remains the catalog identity and retains all prior relations. Added only its reverse simulatedOffers relation. New tables:
+
+| Model | Physical constraints |
+| --- | --- |
+| PricingProfile | String profileId primary key; datasetVersion, profileIndex, simulation label; unique (datasetVersion, profileIndex); CHECK profileIndex is 0 through 19 |
+| SimulatedOffer | Composite primary key (profileId, productId); foreign keys to PricingProfile and existing Product; indexes on productId and profileId; integer regularCents and nullable saleCents/couponCents, optional couponCode, available Boolean, nullable validity timestamps |
+
+Database checks reject negative cents, sale above regular price, coupon above effective price, coupon price without a code, and invalid validity ordering. No existing table columns or historical migrations changed. No assignment table exists. Migration 20261201T0203_simulated_pricing is additive and chains from 20261003T0423_link_supabase_auth. Generated contract hash: 83f1876d9af75fcfa226b355ab0ec92611ddb2e58b52ab63a80269dd704f860b.
+
+### Immutable dataset and deterministic assignment
+
+Dataset simulated-v1 has exactly 20 slots, indexed 0-19, with IDs simulated-v1:00 through simulated-v1:19. Assignment hashes UTF-8 datasetVersion + one NUL byte + canonical provider-scoped store ID using SHA-256, interprets it as an unsigned integer, takes modulo 20, and formats the slot ID. No result position, user/session, ZIP/radius or database row ordering affects the result. Known test vector geoapify:A maps to simulated-v1:07. A dataset content change requires a new version; modulus never comes from current row count.
+
+Runtime never persists or updates assignments. Price profiles have simulation labels only; real names, addresses, coordinates and Geoapify identifiers remain in discovery response objects and are not written to profile or legacy store records. Multiple stores/users may reuse a profile safely.
+
+src/simulated-seed.ts reads the old JSON only as offline seed/test input, retaining the 15 existing product IDs, names, brands and package metadata. Fixed formulas use integer cents and fixed date windows; profiles include conditional coupons, unavailable rows, expired/future rows and deliberate absent offers. No random numbers or seed-time-relative validity is used. scripts/seed-simulated.mjs performs insert-if-absent plus equality/drift checks in a Prisma transaction. Product collisions or changed existing versioned rows abort instead of overwriting records. Concurrent conflicting inserts fail safely under constraints; normal sequential reruns are idempotent.
+
+### Server and browser flow
+
+- src/prisma/db.ts creates a lazy shared Prisma PostgreSQL runtime only when getDatabase() is called with configuration. Build/imports do not connect to a database.
+- prismaPricingRepository reads the 20 matching profiles, their offers, and referenced Products with the existing fluent Prisma ORM. Missing/incomplete datasets fail explicitly.
+- loadSimulatedPricing combines trusted Geoapify discovery with repository rows, filters inactive/unavailable/invalid offers, and attaches simulated offers to the original location objects by hashed ID. All internal row arithmetic uses integer cents; display values use the established ProductOffer dollar shape and comparison conversion, preserving old list/comparison callers.
+- GET /api/pricing?zip=...&radius=... validates single-value ZIP/radius, obtains trusted locations/catalog/offer data server-side, returns source/dataset/profile metadata, and sanitizes errors. Database/setup failures return 503 with no prices or fixture substitution.
+- StoreExplorer now consumes this endpoint, including its database catalog. It no longer calls /api/demo/stores. The standalone NearbyStores directory has been removed from the UI. Store details are displayed only in strategies, individual comparison cards and plan review; discovery metadata supplies compact truncation/omission notices without duplicate requests. ZIP/radius changes remount the request scope; stale requests are aborted. Guest list storage/product IDs and coupon choice remain compatible.
+- Active UI labels prices, discounts/coupons and availability as simulated, alongside real store names and source attribution. Missing eligible offers stay unavailable, never zero. The legacy /api/demo/stores endpoint is retained solely as a fixture compatibility/test surface, not a browser pricing source or runtime fallback. No pricing endpoint imports mock JSON or the seed module.
+
+### Isolated verification and configuration
+
+npm run db:verify:simulated always creates a new, uniquely named empty database on an explicitly local host. It never applies migrations to the configured original database. It applies the migration chain to the new target, inserts an unrelated preservation-test product, seeds twice, compares full data hashes, checks Prisma retrieval and rejects invalid constraint writes. It closes pools and retains the isolated database for local use. Existing .env.local is never overwritten.
+
+Verified target: grocery_pricing_m12_8d0129f360d8, PostgreSQL 18.3. Results: 20 profiles, 285 offers, 15 catalog products plus one unchanged preservation-test product (16 total), zero fictional Store rows. Two seeds produced identical full data hashes. An earlier failed CLI-path attempt left a separate empty test database; no existing database was altered.
+
+New ignored my-app/.env.local points Next.js at the successful isolated target; original .env is unchanged. Restart Next.js after configuration changes. npm run db:seed:simulated reads an explicit SIMULATED_SEED_DATABASE_URL first, then .env.local, then DATABASE_URL, and refuses any host/name outside the isolated Mission 1.2 pattern. Shared rollout needs separate permission and deliberate target validation; do not weaken these guards casually.
+
+Live /api/pricing verification with that database and the approved Geoapify key returned HTTP 200: 133 real stores in ZIP 11201 at one mile, 15 DB products, simulated-v1, stable assignments, preserved provider IDs and simulated offer labels. Original database credentials were never printed. Geoapify required network permission retry.
+
+### Verification and limits
+
+52 automated tests pass with no skips, including six new pricing tests for stable assignment/reuse/versioning, exact cents, eligibility/missing offers, actual repository query contracts, service composition, and fail-closed API behavior. Local database verification separately established migration/seed/FK/uniqueness/check behavior. Lint, typecheck, production build and migration integrity checks pass. Tests in CI use controlled repositories/providers and need no production secrets; the opt-in isolated database script is not a CI step.
+
+Browser UI was not re-run by the agent; previous interactive acceptance was user-reported. Simulated availability is not retailer stock. Geoapify retains result caps and source completeness limits. Dataset edits require versioning and the seed is deliberately limited to isolated targets. Existing tooling warns about a parent lockfile and unsynced Prisma skills; verification succeeded. No production rollout, dependency upgrade, commit/push/merge, or Mission 2 work.
+
 ## Continuous integration — Mission 0.2
+
+Finalized 2026-11-30 UTC: hosted push run [46291444962](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46291444962) and PR run [46330587227](https://github.com/sab-chen2/grocery-deal-hunter/actions/runs/46330587227) both passed all verification steps on Ubuntu. Results are visible on [PR #12](https://github.com/sab-chen2/grocery-deal-hunter/pull/12). This supersedes the earlier pending-hosted-verification notes below. Mission 0.2 is COMPLETED; Mission 1 remains unstarted. No application changes or repeated local verification were needed.
 
 Repository-root `.github/workflows/ci.yml` runs on every push and on pull requests (opened, synchronized, or reopened), without branch/path filters. It contains one GitHub-hosted `ubuntu-latest` job named `Lint, types, tests, build`, with a 20-minute timeout. New runs cancel older runs for the same event/ref. Steps fail normally; failures are not suppressed.
 
@@ -280,4 +440,4 @@ Cover:
 
 ## Architecture Status
 
-Missions 0 and 0.1 are complete. Mission 0.2 is implemented and locally verified, but remains IN PROGRESS until its existing acceptance criteria for hosted execution and visible PR results are observed. Maintenance and CI updates supersede the audit's historical test/lint failures and lack of a CI workflow. No application runtime code or schema was changed by these missions. Mission 1 remains unstarted.
+Missions 0, 0.1, and 0.2 are complete, including hosted execution and visible successful PR results. Maintenance and CI updates supersede the audit's historical test/lint failures and lack of a CI workflow. No application runtime code or schema was changed by these missions. Mission 1 remains unstarted.

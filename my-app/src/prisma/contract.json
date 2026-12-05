@@ -32,6 +32,10 @@
       "model": "Price",
       "namespace": "public"
     },
+    "PricingProfile": {
+      "model": "PricingProfile",
+      "namespace": "public"
+    },
     "Product": {
       "model": "Product",
       "namespace": "public"
@@ -46,6 +50,10 @@
     },
     "Session": {
       "model": "Session",
+      "namespace": "public"
+    },
+    "SimulatedOffer": {
+      "model": "SimulatedOffer",
       "namespace": "public"
     },
     "Store": {
@@ -790,6 +798,73 @@
               "table": "Price"
             }
           },
+          "PricingProfile": {
+            "fields": {
+              "datasetVersion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "label": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "profileId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "profileIndex": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "offers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "profileId"
+                  ],
+                  "targetFields": [
+                    "profileId"
+                  ]
+                },
+                "to": {
+                  "model": "SimulatedOffer",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "datasetVersion": {
+                  "column": "datasetVersion"
+                },
+                "label": {
+                  "column": "label"
+                },
+                "profileId": {
+                  "column": "profileId"
+                },
+                "profileIndex": {
+                  "column": "profileIndex"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PricingProfile"
+            }
+          },
           "Product": {
             "fields": {
               "brand": {
@@ -914,6 +989,21 @@
                 },
                 "to": {
                   "model": "Price",
+                  "namespace": "public"
+                }
+              },
+              "simulatedOffers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "productId"
+                  ],
+                  "targetFields": [
+                    "productId"
+                  ]
+                },
+                "to": {
+                  "model": "SimulatedOffer",
                   "namespace": "public"
                 }
               }
@@ -1199,6 +1289,140 @@
               },
               "namespaceId": "public",
               "table": "Session"
+            }
+          },
+          "SimulatedOffer": {
+            "fields": {
+              "available": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "couponCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "couponCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "productId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "profileId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "regularCents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "saleCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "validFrom": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "validUntil": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "product": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "productId"
+                  ],
+                  "targetFields": [
+                    "productId"
+                  ]
+                },
+                "to": {
+                  "model": "Product",
+                  "namespace": "public"
+                }
+              },
+              "profile": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "profileId"
+                  ],
+                  "targetFields": [
+                    "profileId"
+                  ]
+                },
+                "to": {
+                  "model": "PricingProfile",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "available": {
+                  "column": "available"
+                },
+                "couponCents": {
+                  "column": "couponCents"
+                },
+                "couponCode": {
+                  "column": "couponCode"
+                },
+                "productId": {
+                  "column": "productId"
+                },
+                "profileId": {
+                  "column": "profileId"
+                },
+                "regularCents": {
+                  "column": "regularCents"
+                },
+                "saleCents": {
+                  "column": "saleCents"
+                },
+                "validFrom": {
+                  "column": "validFrom"
+                },
+                "validUntil": {
+                  "column": "validUntil"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SimulatedOffer"
             }
           },
           "Store": {
@@ -2424,6 +2648,52 @@
               },
               "uniques": []
             },
+            "PricingProfile": {
+              "checks": [
+                {
+                  "expression": "\"profileIndex\" >= 0 AND \"profileIndex\" < 20",
+                  "name": "profile_index_range_08fe743c",
+                  "prefix": "profile_index_range"
+                }
+              ],
+              "columns": {
+                "datasetVersion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "label": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "profileId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "profileIndex": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "profileId"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "datasetVersion",
+                    "profileIndex"
+                  ]
+                }
+              ]
+            },
             "Product": {
               "columns": {
                 "brand": {
@@ -2729,6 +2999,126 @@
                   ]
                 }
               ]
+            },
+            "SimulatedOffer": {
+              "checks": [
+                {
+                  "expression": "\"regularCents\" >= 0 AND (\"saleCents\" IS NULL OR (\"saleCents\" >= 0 AND \"saleCents\" <= \"regularCents\")) AND (\"couponCents\" IS NULL OR (\"couponCents\" >= 0 AND \"couponCents\" <= COALESCE(\"saleCents\", \"regularCents\") AND \"couponCode\" IS NOT NULL))",
+                  "name": "simulated_offer_money_bb12863e",
+                  "prefix": "simulated_offer_money"
+                },
+                {
+                  "expression": "\"validFrom\" IS NULL OR \"validUntil\" IS NULL OR \"validFrom\" < \"validUntil\"",
+                  "name": "simulated_offer_validity_b4c1f6e4",
+                  "prefix": "simulated_offer_validity"
+                }
+              ],
+              "columns": {
+                "available": {
+                  "codecId": "pg/bool@1",
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "couponCents": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "couponCode": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "productId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "profileId": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "regularCents": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "saleCents": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "validFrom": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "validUntil": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "profileId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SimulatedOffer"
+                  },
+                  "target": {
+                    "columns": [
+                      "profileId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PricingProfile"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "productId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SimulatedOffer"
+                  },
+                  "target": {
+                    "columns": [
+                      "productId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Product"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "productId"
+                  ],
+                  "name": "SimulatedOffer_productId_idx_5858600a",
+                  "prefix": "SimulatedOffer_productId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "profileId"
+                  ],
+                  "name": "SimulatedOffer_profileId_idx_d9cdfcaf",
+                  "prefix": "SimulatedOffer_profileId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "profileId",
+                  "productId"
+                ]
+              },
+              "uniques": []
             },
             "Store": {
               "columns": {
@@ -3053,7 +3443,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4fe9b8548d073314a03ce7fbd18e2a9fd788764e5b5c0f2baf864764b6d1bfd6"
+    "storageHash": "98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3"
   },
   "execution": {
     "executionHash": "4ee268f5c0e958160548c28a6033a1d573d1bc5700d040b00931ca418f9a377d",

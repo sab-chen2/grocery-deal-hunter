@@ -40,6 +40,39 @@ GroceryHunter helps users minimize grocery expenses by comparing prices and gene
 - Keep implementation plans and completion reports concise.
 - Prioritize correctness over token savings when additional investigation is necessary.
 
+## Session Handoff Protocol
+
+At the end of a development session, create or update docs/HANDOFF.md.
+
+The handoff must include:
+
+- Current mission and completion status.
+- Changes implemented during the session.
+- Important architectural decisions.
+- Latest verification results.
+- Unresolved bugs, blockers, and limitations.
+- Environment or migration requirements.
+- Current Git branch and working-tree status.
+- Exact next actions.
+
+Keep the handoff concise and factual. Prefer fewer than 150 lines.
+
+Replace outdated information rather than accumulating a chronological session history.
+
+Do not duplicate detailed architecture or implementation requirements already documented elsewhere.
+
+Never include credentials, API keys, database connection strings, or other secrets.
+
+At the beginning of a new session:
+
+1. Read AGENTS.md.
+2. Read docs/HANDOFF.md.
+3. Verify the actual repository state.
+4. Read the relevant mission section in IMPLEMENTATION_PLAN.md.
+5. Load additional context only when necessary.
+
+Do not treat handoff claims as verified if they conflict with the current repository state.
+
 ## Mission Execution Process
 
 1. Inspect relevant files.
@@ -57,8 +90,8 @@ GroceryHunter helps users minimize grocery expenses by comparing prices and gene
 - From `my-app`, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` for implementation missions. On PowerShell, use `npm.cmd` if script execution policy blocks `npm`.
 - `typecheck` generates Next.js route types before running TypeScript; do not rely on a previous local build or committed `.next` output.
 - Keep relevant regression tests executable. Do not skip tests, broaden generated-file lint exclusions, or weaken application rules to obtain a passing result.
-- CI is `.github/workflows/ci.yml` at the repository root. It verifies pushes and pull requests without deployment, database services, migrations, production secrets, or real grocery APIs.
-- Do not add live service calls to baseline tests. If a future mission requires integration checks, document their separate setup and authorization.
+- CI is `.github/workflows/ci.yml` at the repository root. It verifies pushes and pull requests with a disposable PostgreSQL service, migrations and test-only environment values; no deployment, production secrets or real grocery APIs.
+- Keep `npm run test:frontend` independent of live databases and grocery providers. `npm run test:auth` includes database integration tests and requires a migrated, isolated test database plus test-only RATE_LIMIT_SECRET and APP_ORIGIN. Never run it against the configured application, shared or production database. Document any additional live-service verification separately.
 - Record exact checks and failures. Distinguish local verification from a hosted GitHub run; report network-dependent build failures (including existing Google Fonts downloads) rather than claiming success.
 - Preserve unrelated working-tree changes. Documentation-only missions may use focused documentation checks and explain why runtime checks were not repeated.
 
