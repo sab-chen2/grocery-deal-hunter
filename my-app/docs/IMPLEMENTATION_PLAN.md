@@ -406,47 +406,36 @@ Suggested commit: feat: load versioned simulated pricing profiles through Prisma
 
 ## Mission 2 - Individual Price Comparison
 
-Status: IN PROGRESS - implementation and automated checks complete; interactive acceptance pending.
+Status: IN PROGRESS - 2026-12-05 grid refinement and automated verification complete; browser acceptance pending.
 
-Dependency: Mission 1. The user explicitly authorized Mission 2 on 2026-12-04 despite Mission 1's outstanding browser acceptance. This does not mark Mission 1 complete.
+Dependency: Mission 1 retains earlier browser acceptance gaps. User explicitly authorized this refinement. Original cards were committed at 585c2ac; current Mission 3 implementation is committed at d357f51. This refinement does not mark either mission complete without outstanding interactive evidence.
 
-### Objective and implementation
+### Current UI (supersedes the stacked/first-open product cards)
 
-Replace the comparison table with responsive expandable product cards using the existing /api/pricing contract and compareOffers. Real Geoapify store locations retain PostgreSQL-backed simulated prices and availability. No schema, endpoint, provider, dependency, plan-confirmation or checklist changes.
+- [x] Rename section Compare Individual Prices and render compact product cards in a responsive grid spanning the available comparison width below the strategy/list layout. Container queries select three columns at 900px, two at 560px, otherwise one; card/image spacing and alignment retain the cream/dark-green design.
+- [x] Show generic product image, catalog name/brand/package, selected quantity, prominent lowest eligible package price and quantity total when greater than one.
+- [x] Show only the three best eligible offers in each compact card: real store name, straight-line distance, package price, compact coupon-required badge. Full addresses, coupon codes and expiry appear only on demand.
+- [x] Compare More Stores opens a bounded native dialog; full eligible offers retain ten-per-page pagination. Separate availability buttons switch between eligible and unavailable/missing listings, with independent page reset/clamping. Default cards mount no detailed rows. Closed dialog bodies unmount; no first-card automatic expansion.
+- [x] Preserve existing compareOffers cents, quantities, coupon eligibility and name/ID price ties, real physical identities, missing-price messages and legitimate zero prices. No new pricing engine.
+- [x] Strip a duplicated leading store name from expanded addresses at a separator; preserve actual source/stored addresses.
+- [x] Map all 15 existing catalog IDs to local 384x384 WebP illustrations under public/products. Use Next.js Image, contain sizing, descriptive alt text and a local placeholder for unknown IDs/image failures. No remote image API or schema change.
+- [x] Retain OpenMoji SVG originals, source mapping/conversion notes and full CC BY-SA 4.0 license in public/products. Visible attribution/license/source links accompany the comparison disclaimer. Generic illustrations represent categories/ingredients, not actual branded packaging or specific cuts.
+- [x] Preserve applied preferences, Edit List, loading/error/empty states, One Store/Split & Save and confirmation/persistence. Discovery, services, APIs, Prisma and assignment logic unchanged. No additional pricing/discovery request.
+- [ ] Observe desktop/tablet/mobile visual layout, dialog focus/Escape/return-focus and pagination/filter controls in a real browser, plus outstanding prior navigation/persistence acceptance.
 
-### Tasks
+### Verification - 2026-12-05
 
-- [x] Replace wide comparison table with one native details/summary card per selected product; first card starts expanded.
-- [x] Show product name, catalog brand/package size, quantity, lowest eligible package price and store in the summary, including when collapsed. Explicit metadata/no-price fallbacks avoid fabricated values.
-- [x] Display real store names, addresses and straight-line miles, eligible simulated package prices and quantity totals, quantity-adjusted differences, applied coupon requirements/code, and known offer expiry only.
-- [x] Sort eligible offers by integer-cent total, store name, then stable store ID; missing offers follow. Reuse this tie-breaker for existing best-offer and basket calculations. Explicitly unavailable offers never contribute prices.
-- [x] Preserve coupon opt-in, integer-cent calculations, legitimate zero prices and missing/unavailable messaging without substituting zero.
-- [x] Mount only ten store rows per expanded product with Previous/Next pagination; collapsed cards unmount offer bodies. Tests cover 133 stores, boundaries and changing result counts.
-- [x] Preserve Edit List URL ZIP, existing list/preference storage, loading/error/retry and empty states.
-- [x] Place existing strategy summaries above individual cards; keep simulation labels visible in summaries and surrounding content.
-- [x] Add native keyboard disclosure controls, visible focus styles, wrapping metadata and stacked mobile store rows.
-- [ ] Observe actual desktop/mobile layout, Tab/Enter/Space expansion, pagination focus, Edit List navigation and refresh persistence in a browser.
+- npm.cmd test: PASS, 75 tests, no failures/skips/TODOs. Seven focused comparison tests cover compact/default and on-demand close behavior, top-three/full sorting and coupon/quantity precision, unavailable/free distinctions, address deduplication, 133-store pagination/clamping/reopening, image ID mapping/WebP dimensions/license metadata/fallback, no-price states, and shell navigation/preferences/status/strategy wiring.
+- npm.cmd run lint, npm.cmd run typecheck, npm.cmd run build: PASS. Production build generated all 12 pages; existing parent-lockfile warning remains. No font-network retry needed this session.
+- git diff --check: PASS. Local asset contact sheet visually inspected; all 16 WebP images including fallback total 93,770 bytes. Image files were downloaded once during development, not at runtime; source/license verified against OpenMoji.
+- Tests use the existing TSX hook/event-handler harness and mocked Next Image; they do not verify a browser DOM, real focus trap, image optimizer endpoint or visual layout. Latest browser access inventory was unavailable; prior native Chrome URL-confidence block remains recorded. No new browser success claimed.
+- Database/migration/seed/live-service checks reused from prior evidence; not repeated for this presentation change. No hosted CI verification.
 
-### Verification - 2026-12-04
+### Scope and next action
 
-- Six targeted TSX tests pass: actual disclosure/pagination event handlers via a small hook harness, first-card default and collapsed-body removal; prices/quantities/coupons/ties; missing/unavailable versus zero; pagination; empty/no-store messages; comparison-shell Edit List ZIP, preferences, summary order, loading/error/retry.
-- These tests transpile the real components with existing TypeScript and mock hooks/dependencies; they do not run a DOM, browser layout, native keyboard input or actual route navigation. Existing persistence/prerequisite regression tests remain passing.
-- npm.cmd test: PASS, 58 tests, zero failures/skips/TODOs. After a lint-only test-variable rename, all six targeted tests passed again.
-- npm.cmd run lint: PASS after renaming a test harness variable prohibited by Next's existing lint rule; no rules weakened.
-- npm.cmd run typecheck: PASS.
-- npm.cmd run build: PASS on network-enabled retry. Initial sandbox attempt failed only fetching the existing Geist/Geist Mono fonts. Existing parent-lockfile warning remains.
-- git diff --check: PASS.
-- Interactive checks not performed: the preceding native Chrome attempt was stopped by Computer Use because it could not determine the current URL confidently enough to enforce policy; browser DOM access was unavailable. No new browser success is claimed, and recorded database/live-provider checks were not repeated.
+Modified item-price-comparison.tsx, StoreExplorer placement, globals.css, comparison tests; added src/product-images.ts and public/products assets/provenance; updated affected docs. No schema/API/engine/plan-persistence changes, new dependencies, commit/push/merge or later mission.
 
-### Acceptance status and next action
-
-Automated evidence supports offer presentation, quantity differences, no-price handling and preserved navigation/preferences wiring. Responsive CSS and native keyboard controls are implemented but actual desktop/mobile usability and route/persistence interactions remain unverified; do not mark Mission 2 COMPLETED until observed or user-reported acceptance covers them. Mission 3 was NOT STARTED at that closeout; see its current section below.
-
-Modified: app/components/item-price-comparison.tsx, app/components/store-explorer.tsx, app/globals.css, src/compare-offers.ts, src/demo-store.ts, tests/item-price-comparison.test.mjs, and affected documentation. Suggested commit: feat: replace price table with expandable product comparison cards.
-
-### Out of scope
-
-Server-authoritative calculations (Mission 5), schema changes, new providers, shopping plan confirmation, checklist and unrelated refactoring. No commit, push or merge performed.
+Review the current grid and native comparison dialog at narrow/medium/wide widths, keyboard focus/escape and image fallback before marking acceptance complete. Suggested commit: ui: redesign individual price comparison as a product grid.
 
 ---
 

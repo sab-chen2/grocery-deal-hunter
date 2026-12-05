@@ -168,13 +168,13 @@ function Explorer({ comparison, initialZip }: { comparison: boolean; initialZip:
             result={result} context={planContext} weekly={weekly} onStrategyChange={setWeekly}
             confirmed={plan.confirmed} onConfirm={plan.save} canSave={plan.canSave} disabled={pendingLocation}
           />)}
-          {readyToCompare && <ItemPriceComparison result={result} zip={initialZip} products={products} />}
         </>}
         <p className="fine-print">Store locations powered by <a href="https://www.geoapify.com/">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>. Distances are straight-line from the ZIP location. Listings may be incomplete or outdated.</p>
       </div>
       <aside className="list-sidebar"><ShoppingListPanel />
         {!comparison && compareAction}
       </aside>
+      {comparison && readyToCompare && <ItemPriceComparison result={result} zip={initialZip} products={products} />}
     </div>
     <button className="mobile-list-button" onClick={() => drawer.current?.showModal()}>View list · {count} units</button>
     <dialog ref={drawer} className="mobile-list-drawer" aria-label="Your shopping list" onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>

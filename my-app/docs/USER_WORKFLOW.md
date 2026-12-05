@@ -55,20 +55,13 @@ Display two shopping strategies at the top of the page.
 - Display potential savings and number of stops.
 - Clearly identify incomplete shopping plans.
 
-### Individual Product Comparison
+### Compare Individual Prices
 
-Use expandable product cards containing:
+Use a compact product grid: three columns on wide content, two on medium content, one on narrow/mobile content. Each aligned card shows a generic local product illustration, name, brand/package, selected quantity, lowest eligible package price, quantity-adjusted total when greater than one, and three best eligible store offers with name/distance/price and a small coupon indicator.
 
-- Product name, brand, package size, and quantity.
-- Lowest available package price.
-- Available store offers.
-- Price differences for the requested quantity.
-- Store addresses.
-- Coupon requirements and expiration information.
+Compare More Stores opens a bounded accessible comparison dialog. Show full addresses, detailed coupon requirements and expiry only there. Paginate ten eligible offers per page; unavailable/missing-price listings are a separate view. Keep stable price sorting, no-price wording and simulation labels. Close/Escape returns users to the grid rather than growing cards vertically. Do not automatically expand the first product.
 
-Expand the first product card by default.
-
-Provide an Edit List action that preserves existing selections.
+Images are generic OpenMoji illustrations under CC BY-SA 4.0, stored locally as WebP with source/license attribution. They are not actual branded product photographs. Use Next Image, contain sizing, alt text and a placeholder for missing/failed images. Provide an Edit List action that preserves existing selections and applied location preferences.
 
 ### Shopping Plan Review
 

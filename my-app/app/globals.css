@@ -141,20 +141,46 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 .weekly-row { display: flex; justify-content: space-between; gap: 20px; padding: 22px 0; border-bottom: 1px solid var(--line); }
 .weekly-row p, .coupon-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .line-total { font-size: 18px; font-variant-numeric: tabular-nums; }
-.item-comparison { margin: 24px 0 32px; }
-.item-comparison > p { margin: 12px 0; }
-.comparison-cards { display: grid; gap: 14px; }
-.product-comparison-card { min-width: 0; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
-.product-comparison-card > summary { cursor: pointer; padding: 20px; min-height: 44px; background: #eeefe3; border-radius: 8px; }
-.product-comparison-card > summary:focus-visible, .offer-pagination button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.comparison-product, .comparison-lowest { display: inline-block; vertical-align: top; max-width: 100%; }
-.comparison-product { width: 55%; padding-right: 16px; }
-.comparison-lowest { width: 40%; font-variant-numeric: tabular-nums; }
-.comparison-product span, .comparison-product small, .comparison-lowest span, .comparison-lowest small { display: block; margin-top: 6px; font-size: 13px; }
-.comparison-card-body { padding: 16px 20px; }
+.item-comparison { margin: 32px 0; width: 100%; min-width: 0; container-type: inline-size; }
+.shop-layout > .item-comparison { grid-column: 1 / -1; }
+.item-comparison > p { margin: 12px 0 20px; }
+.individual-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.individual-heading .eyebrow { margin-bottom: 8px; }
+.simulation-badge, .quantity-badge, .coupon-badge { border-radius: 4px; background: #eeefe3; color: var(--ink); font-size: 11px; padding: 3px 7px; }
+.comparison-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: stretch; }
+@container (min-width: 560px) { .comparison-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 900px) { .comparison-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.product-comparison-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: #fffefa; overflow-wrap: anywhere; }
+.comparison-image { background: #eeefe3; border-radius: 10px 10px 0 0; padding: 10px; }
+.comparison-image img { display: block; width: 100%; height: 108px; aspect-ratio: 4 / 3; object-fit: contain; }
+.comparison-card-content { padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; }
+.comparison-product { position: relative; padding-right: 52px; min-height: 66px; }
+.comparison-product h3 { font: 21px Georgia, serif; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.comparison-product p { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.quantity-badge { position: absolute; top: 0; right: 0; }
+.comparison-lowest { min-height: 57px; font-variant-numeric: tabular-nums; }
+.comparison-lowest > strong { font-size: 32px; letter-spacing: -1px; line-height: 1.1; }
+.comparison-lowest > span, .comparison-lowest p { font-size: 12px; color: var(--muted); }
+.top-store-offers { list-style: none; padding: 0; margin: 0; min-height: 126px; }
+.top-store-offers li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.top-store-offers li > strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compact-store { min-width: 0; }
+.compact-store > strong { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.compact-store small { display: block; color: var(--muted); font-size: 11px; }
+.coupon-badge { margin-left: 6px; font-size: 10px; padding: 1px 4px; }
+.compact-missing { font-size: 12px; color: var(--muted); }
+.compare-more-button { width: 100%; justify-content: space-between; font-size: 13px; margin-top: auto; }
+.individual-offer-dialog { width: min(760px, calc(100% - 28px)); max-width: none; max-height: 85dvh; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); overflow-y: auto; overflow-wrap: anywhere; }
+.individual-offer-dialog::backdrop { background: rgb(32 62 50 / 45%); }
+.individual-offer-content { padding: 24px; }
+.individual-offer-content h3 { font: 28px Georgia, serif; }
+.individual-offer-content > p { margin: 12px 0; font-size: 13px; }
+.offer-view-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.offer-view-switch button { font-size: 12px; }
+.offer-view-switch button[aria-pressed=false] { color: var(--ink); background: #eeefe3; }
 .offer-count { font-size: 13px; color: var(--muted); }
 .comparison-offers { list-style: none; padding: 0; }
-.comparison-offers li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.comparison-offers li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .comparison-offers p { font-size: 13px; margin-top: 6px; }
 .comparison-offer-price { font-variant-numeric: tabular-nums; }
 .offer-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; }
@@ -174,8 +200,6 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 .incomplete-baskets { margin: 20px 0; }
 .incomplete-baskets > summary { cursor: pointer; padding: 12px 0; min-height: 44px; }
 @media (max-width: 600px) {
-  .comparison-product, .comparison-lowest { display: block; width: 100%; padding-right: 0; }
-  .comparison-lowest { margin-top: 12px; }
   .comparison-offers li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 .fine-print { color: var(--muted); font-size: 11px; margin: 24px 0; }

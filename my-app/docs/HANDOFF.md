@@ -1,63 +1,55 @@
-# Session handoff - 2026-12-04
+# Session handoff - 2026-12-05
 
 ## Current state
 
-- Latest requested Mission 3 refinement implemented: One Store location dropdown removed; complete comparison cards now select physical locations directly. The prior standalone store-directory removal is retained.
-- Mission 3 implementation/automated checks finished; IN PROGRESS pending interactive acceptance. Mission 4 NOT STARTED.
-- Mission 2 implementation committed at 585c2ac; still IN PROGRESS pending desktop/mobile/keyboard/navigation acceptance. No user confirmation received. Mission 1 retains earlier outstanding browser checks; Missions 1.1/1.2 remain COMPLETED on recorded evidence.
-- User requested a local closeout commit containing Mission 3, directory removal, direct-card selection and these documentation updates. No push, merge, new mission, deployment, schema, migration or seed operation.
+- Latest request: Mission 2 UI refinement implemented as Compare Individual Prices product grid with local images, top-three offers and on-demand detailed comparison.
+- Automated checks pass. Missions 2 and 3 retain IN PROGRESS for outstanding browser visual/keyboard/navigation acceptance. Mission 1 retains its earlier browser checklist; Missions 1.1/1.2 remain COMPLETED. Mission 4 NOT STARTED.
+- No commit, staging, push, merge, new mission, backend/provider/schema/migration or seed operation this session.
 
-## Latest One Store refinement
+## Current refinement and decisions
 
-- Removed location dropdown, label/container/CSS and incomplete-basket selection buttons. No replacement dropdown, modal or standalone store list.
-- Complete comparison cards use a native radio group and selected border/status. The highest-ranked complete basket is the default, or a valid confirmed alternative is restored. Existing selection state drives grouped plan review and Use This Plan confirmation of the selected physical ID.
-- Three ranked cards appear initially; Show more complete baskets reveals three more in place. A restored selected card remains visible even outside the initial three.
-- Card summary label is selectable; native expandable basket details sit outside the label, making selection and expansion independent. Store name, address, straight-line distance, coverage, total, product quantities/metadata/coupon requirements remain visible. Existing design colors/type/mobile layout retained.
-- Display addresses strip a duplicate leading store-name prefix at a separator. Raw provider addresses and persisted plan addresses remain unchanged.
-- Removed implicit incomplete-basket fallback in reviewShoppingPlan. With no complete basket, One Store has no selected store or physical assignments and confirmation is disabled. Separate incomplete coverage/missing-product/partial-subtotal displays remain available.
-- Persistence/invalidation, Split & Save, cent-based prices, API endpoints, schema, profile assignments and requests are unchanged.
-- Current refinement files: app/components/shopping-strategies.tsx, app/globals.css, src/shopping-plan.ts, tests/shopping-plan.test.mjs and four docs (IMPLEMENTATION_PLAN, SYSTEM_DESIGN, USER_WORKFLOW, HANDOFF).
-
-## Retained directory simplification
-
-- Standalone Grocery stores near ZIP heading/list/scroll container and NearbyStores component/styles remain removed. No collapsible replacement directory exists.
-- StoreExplorer still makes the same combined /api/pricing request using applied ZIP/radius. Background Geoapify discovery, geographic filtering, /api/stores and PostgreSQL profile assignment remain intact; no extra request.
-- Existing results retain loading/error/retry, empty-location and provider-limit/omission feedback. Geoapify/OpenStreetMap attribution appears below results; simulated price/discount/availability disclaimers remain visible. Real store details appear in strategies, individual price cards and plan review only.
-
-## Retained Mission 3 work
-
-- compareOffers preserves complete ranking and cents/coupon/availability logic; adds separate incomplete coverage/missing items/partial subtotals and splitOffers physical assignments.
-- Equal-price split assignments use constrained products first, already-used store IDs, then distance/ID. Unique physical IDs determine stops; this greedy heuristic is not globally optimal routing/stop minimization.
-- ShoppingStrategies preserves One Store default/restored confirmed strategy, complete-card and split summaries, direct complete-store radio selection, separate incomplete basket coverage, grouped review, baseline-aware savings and Use This Plan for complete plans only.
-- ShoppingPlan v1 stores physical assignments/product metadata/quantities, simulated unit/line cents, coupon/expiry, subtotal/total/coverage/stops/missing products, applied ZIP/radius/coupons/dataset, input key and confirmation timestamp. readConfirmedPlan validates before consumption; cached prices are estimates, never server authority.
-- use-shopping-plan uses localStorage/useSyncExternalStore/cross-tab events. Actual applied list/preference changes clear confirmation, including away from comparison and even if later reverted; drafts/no-op writes/item reordering retain it. Invalid context is hidden immediately then removed; unknown dataset waits for current API data. Failed persistence shows session-only feedback.
+- Replaced vertically stacked, initially expanded product disclosures with compact equal-layout grid cards. Section spans the full comparison layout width below strategies/list; container queries choose 3 columns at 900px, 2 at 560px, otherwise 1.
+- Cards show generic illustration, catalog name/brand/package, selected quantity, prominent lowest eligible package price and quantity total when greater than one; only the top three eligible offers show real name, distance, price and compact coupon badge.
+- Compare More Stores opens a bounded native dialog for full addresses, detailed coupon/code, known expiry, quantity totals/differences. Eligible and unavailable/missing listings are separate views, ten per page, clamped after result changes and reset on filter/reopen. Detailed rows unmount on close; default cards never mount detailed lists.
+- Strip duplicated leading store name from detailed addresses without changing source/stored addresses. Preserve existing cents, coupon eligibility, stable name/ID price ties, quantities and real physical IDs. Missing prices never become zero; actual zero offers remain eligible.
+- Added src/product-images.ts mapping all 15 existing catalog IDs to local 384x384 transparent WebP, plus placeholder for unknown IDs or image failures. Next Image, contain sizing and descriptive illustration/placeholder alt text are used. No external image API or remote runtime fetch.
+- Reused OpenMoji illustrations (CC BY-SA 4.0); public/products contains 16 WebPs, retained source SVGs, SOURCES.md with source URLs/conversion notes and full LICENSE.txt. Visible attribution/license/source links accompany simulation disclosures. These are generic categories/ingredients, not branded retailer photos or exact package/cut depictions. All WebP images total 93,770 bytes; contact sheet visually inspected locally.
+- Store discovery, geographic filtering, /api/pricing, /api/stores, simulated profile assignment, Prisma/schema, comparison engine, One Store/Split & Save and confirmed-plan persistence/invalidation untouched. Section placement is the only StoreExplorer change; no new discovery/pricing request.
 
 ## Verification
 
-- PASS npm.cmd test: 74 tests, zero failures/skips/TODOs (16 plan tests). Existing regressions pass. Targeted additions/updates cover highest-ranked default, radio alternative/review/confirmation, expansion outside the radio label, progressive cards, visible restored alternative, presentation-only address deduplication and no implicit incomplete selection.
-- PASS npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build (all 12 generated pages); git diff --check. These recorded successful checks are reused for documentation/commit closeout; no runtime source changes since that verification. No font/network retry required this session. Existing parent-lockfile warning remains; no hosted CI run observed.
-- No app/test references to NearbyStores or its obsolete list/layout classes remain. Source review confirms one existing /api/pricing fetch in StoreExplorer, no new API requests; discovery/pricing APIs, geographic filtering and assignment modules untouched by UI simplification.
-- Tests use TypeScript hook/event-handler harness and mocked storage/events, not a DOM or real browser navigation/refresh. Visual/keyboard/mobile checks were not repeated: latest browser inventory reported unavailable browser access host; prior native Chrome access stopped on URL-confidence policy. No new interactive success is claimed.
-- Reused recorded isolated PostgreSQL migration/seed/idempotence/constraint evidence and live pricing response (133 real stores, 15 DB products, simulated labels, one-mile bounds). No service, seed, migration or fresh DB verification repeated.
+- PASS npm.cmd test: 75 tests, no failures/skips/TODOs; seven focused comparison tests cover grid/default/on-demand closing, top-three/full sorting, quantities/coupons/precision, unavailable/free distinction, address stripping, 133-store pagination/clamping/reopen, local image map/WebP dimensions/provenance/fallback, no-price states and shell preference/status/strategy wiring. Existing plan/engine/service regressions pass.
+- PASS npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build (all 12 generated pages); git diff --check. Existing parent-lockfile warning persists. No font-network retry required this session; initial asset download required approved network access.
+- Tests use the existing TypeScript hook/event-handler harness, mocked Next Image and actual image metadata, not a real browser DOM, native focus trap, image optimizer HTTP endpoint or CSS layout. Local asset contact sheet inspected; no new desktop/tablet/mobile or keyboard success claimed. Latest browser inventory was unavailable; prior native Chrome URL-confidence block remains recorded.
+- Prior isolated PostgreSQL migration/seed/idempotence/constraint and live provider/pricing evidence reused; no service, migration, seed or fresh database checks repeated. No hosted CI run observed.
+
+## Retained Mission 3 behavior
+
+- One Store defaults to highest-ranked complete basket or restores a confirmed alternative. Native card radio controls, selected border/status and expandable details are independent; additional ranked cards reveal in place. No location dropdown or standalone store directory.
+- Incomplete baskets have separate missing products/coverage/partial subtotals. No implicit partial selection; only complete plans confirm. Split assignments reuse used physical IDs among equally cheapest offers, then distance/ID; greedy only, no global routing/minimum-stop claim.
+- ShoppingPlan v1 stores physical assignments, item metadata/quantities/cents/coupon/expiry, totals/coverage/stops/missing products, applied ZIP/radius/coupons/dataset, input key and timestamp. readConfirmedPlan validates before consumption; cached prices are estimates, never authoritative.
+- Applied input changes invalidate saved plans, including edits away from comparison/cross-tab and changes later reverted. Draft location edits, no-op writes and item reorder retain confirmation. Unknown dataset exposes no confirmed plan until validated; failed storage has session-only feedback.
+- Directory removal retains existing result loading/error/retry/empty/provider-limit messages, Geoapify/OpenStreetMap attribution and simulated pricing/discount/availability disclosures.
 
 ## Environment and limits
 
-- App my-app; Node 26.4.0; npm with committed lockfile (npm.cmd on PowerShell). Ignored .env.local selects isolated pricing DB; .env supplies server-only Geoapify key. Never print or commit credentials.
-- Migration 20261201T0203_simulated_pricing already applied to isolated DB only. Shared/production operations need separate approval. DB verification creates a new database; do not rerun to reconfirm unchanged results.
-- Approved hybrid MVP uses real locations plus PostgreSQL-backed simulated prices/availability. Discovery has caps/source limits; distances are straight-line. Real grocery price integration is post-MVP; broader plan/ROADMAP reconciliation remains pending from the earlier interrupted request.
-- Mission 4 must consume readConfirmedPlan with CURRENT applied inputs and pricing dataset version, never raw stored JSON or unknown dataset. Partial confirmation, checklist UI, route optimization and server-authoritative calculations remain out of scope.
+- App my-app; Node 26.4.0; committed npm lockfile; npm.cmd on PowerShell. Ignored .env.local selects isolated pricing DB; .env holds server-only Geoapify key. Never print/commit secrets.
+- Migration 20261201T0203_simulated_pricing already applied only to isolated DB. Shared/production operations need separate approval. DB verification creates another database; do not repeat merely to reconfirm.
+- Approved hybrid MVP: real locations, PostgreSQL-backed simulated prices/availability. Discovery caps/source limits and straight-line distances remain. Real prices are post-MVP; broader plan/ROADMAP reconciliation remains pending from earlier request.
+- Mission 4 must consume readConfirmedPlan using CURRENT applied inputs/dataset, never raw JSON/unknown dataset. No checklist, route optimization or server-authoritative calculation implementation authorized here.
 
-## Git state
+## Git snapshot
 
-- Branch frontend. Local closeout commit containing this handoff: feat: add persistent shopping plans and selectable store cards; parent 585c2ac. Read git log -1 for its hash. After this commit the branch is three commits ahead of locally recorded origin/frontend; no remote refresh or push performed.
-- Commit scope includes all pending Mission 3 implementation/tests/docs plus standalone-directory removal and direct One Store card selection. Prior Mission 2 commit remains 585c2ac.
-- Pre-existing user modification to AGENTS.md is intentionally left uncommitted. Expected remaining working-tree change: AGENTS.md only; verify git status.
+- Branch frontend; HEAD d357f51 (feat: add persistent shopping plans and selectable store cards), three commits ahead of locally recorded origin/frontend. No remote refresh.
+- Pre-existing modified AGENTS.md preserved without edits.
+- Current modified files: app/components/item-price-comparison.tsx, app/components/store-explorer.tsx, app/globals.css, tests/item-price-comparison.test.mjs and docs/IMPLEMENTATION_PLAN.md, SYSTEM_DESIGN.md, USER_WORKFLOW.md, HANDOFF.md.
+- New: src/product-images.ts and public/products/ (WebP/source SVG/provenance/license). Nothing staged or committed this session. Local temporary asset preview is outside repository.
 
 ## Exact next actions
 
-1. Review the local Mission 3 closeout commit, including direct-card selection and directory removal. Do not restore a standalone store directory. Obtain Mission 2's missing interactive acceptance before recording completion.
-2. When browser access works, run npm.cmd run dev against existing isolated DB. Check home/compare spacing, attribution, simulation labels, loading/error/empty-location states and relevant store details at desktop/mobile widths.
-3. Verify Mission 3 native radio Tab/arrow-key selection, independent Enter/Space basket expansion, selected-card appearance and additional-card reveal on mobile/desktop. Check no complete results leaves no selected store, grouped review/confirmation follow physical selection, and refresh/navigation restore it. Check incomplete coverage, both strategies, stop counts and applied-input/cross-tab invalidation. Unapplied drafts/no-op writes must retain confirmation. Record observed/user-reported evidence before marking complete.
-4. Keep Mission 1/2 acceptance and hybrid-MVP documentation reconciliation visible. Do not commit/push or start Mission 4 without user instruction.
+1. Review current Mission 2 grid diff and image sources/license. Do not restore first-open stacked product cards or a standalone store directory.
+2. When browser access works, run npm.cmd run dev against existing isolated DB. Check grid 3/2/1 columns across actual content widths, consistent card heights/no horizontal overflow, image optimization/fallback, top-three and quantity/coupon states.
+3. Verify Compare More Stores opens/focuses the native dialog; test Tab, Escape, close/backdrop and return-focus. Verify eligible/unavailable switching, ten-per-page controls, long-name/address wrapping and missing/free offers. Confirm One Store/Split & Save, plan confirmation, Edit List and persistence remain intact.
+4. Obtain outstanding Mission 1/2/3 interactive acceptance and record evidence before marking complete. Keep hybrid-MVP documentation reconciliation visible. Do not commit/push or begin Mission 4 without instruction.
 
-Local closeout commit title: feat: add persistent shopping plans and selectable store cards
+Suggested commit: ui: redesign individual price comparison as a product grid
