@@ -323,6 +323,8 @@ Status: COMPLETED
 
 Dependency acceptance: the user confirmed the pending Mission 1.1 interactive checks passed and explicitly approved proceeding with Mission 1.2. Live Geoapify and mocked verification were already successful; interactive acceptance is user-reported, not a new agent browser run.
 
+UI follow-up (2026-12-04): standalone discovered-store section and scroll list removed by user request. Discovery still runs through /api/pricing with applied ZIP/radius; /api/stores, filtering and pricing assignments are intact. Relevant store details remain in strategies/cards/plan review. Existing results now carry loading/error/empty and provider-limit feedback, with attribution below them. Earlier standalone-view checklist items below record historical delivery, not the current presentation.
+
 ### Phase A — provider evaluation
 
 - [x] Inspect current location workflow, mock provider, and Mission 1 status.
@@ -438,7 +440,7 @@ Replace the comparison table with responsive expandable product cards using the 
 
 ### Acceptance status and next action
 
-Automated evidence supports offer presentation, quantity differences, no-price handling and preserved navigation/preferences wiring. Responsive CSS and native keyboard controls are implemented but actual desktop/mobile usability and route/persistence interactions remain unverified; do not mark Mission 2 COMPLETED until observed or user-reported acceptance covers them. Mission 3 remains NOT STARTED.
+Automated evidence supports offer presentation, quantity differences, no-price handling and preserved navigation/preferences wiring. Responsive CSS and native keyboard controls are implemented but actual desktop/mobile usability and route/persistence interactions remain unverified; do not mark Mission 2 COMPLETED until observed or user-reported acceptance covers them. Mission 3 was NOT STARTED at that closeout; see its current section below.
 
 Modified: app/components/item-price-comparison.tsx, app/components/store-explorer.tsx, app/globals.css, src/compare-offers.ts, src/demo-store.ts, tests/item-price-comparison.test.mjs, and affected documentation. Suggested commit: feat: replace price table with expandable product comparison cards.
 
@@ -448,47 +450,52 @@ Server-authoritative calculations (Mission 5), schema changes, new providers, sh
 
 ---
 
-## Mission 3 — Shopping Plan Selection
+## Mission 3 - Shopping Plan Selection
 
-Status: NOT STARTED
+Status: IN PROGRESS - implementation and automated verification finished; interactive acceptance pending.
 
-Dependency: Mission 2
+Dependency: Mission 2 implementation is committed at 585c2ac with successful checks. Its desktop/mobile/keyboard/navigation acceptance remains unverified, so Mission 2 is not silently marked complete. User explicitly authorized Mission 3; acceptance confirmation was requested during this session and has not been received.
 
-### Objective
+### Implemented behavior
 
-Allow users to choose and confirm a shopping strategy.
+- [x] Preserve One Store as the default when no confirmed strategy exists; restore the confirmed strategy on return/refresh.
+- [x] Preserve complete-basket ranking and existing One Store / Split & Save summaries using compareOffers; no second price engine.
+- [x] Display separate incomplete baskets with available/requested product count, percentage coverage, missing products/quantities and partial subtotal, excluded from complete-basket ranking. Browse ten incomplete stores per page.
+- [x] Select complete One Store baskets directly from comparison-card radio controls; automatically select the highest-ranked complete basket unless restoring a confirmed alternative. Show the top three initially, then reveal three more in place; keep a restored selection visible. No dropdown, modal or separate store list.
+- [x] Derive split physical-location assignments from existing cheapest eligible lines. Resolve constrained products first (fewest equally cheapest candidates, then item ID), prefer already-used store IDs on ties, then straight-line distance and stable ID. Never increase price; greedy heuristic only, no globally optimal stop-count claim.
+- [x] Count stops by unique normalized physical store ID, not store name. Preserve cents, quantities, coupon opt-in, explicit unavailable offers and missing prices.
+- [x] Display estimated complete total or clearly labeled partial subtotal, product coverage, unique stop count, and savings only against the cheapest comparable complete One Store basket. Label missing baseline as unavailable; show higher-cost store choices as an additional cost.
+- [x] Provide grouped store review with names, real addresses/distances, assigned product metadata/quantities, unit/line cents, applied simulated coupon/code, known expiry and subtotals.
+- [x] Use This Plan confirms either complete strategy; incomplete and empty plans cannot be confirmed. Partial-plan confirmation is not supported.
+- [x] Persist ShoppingPlan v1 under grocery-deal-hunter:shopping-plan:v1 with confirmed strategy, physical assignments, items/quantities/prices/totals/missing products, applied ZIP/radius/coupons, dataset version and confirmation timestamp.
+- [x] Validate cached plan structure, identities, quantities, cent arithmetic, totals, coverage, coupon preference and known expiry before returning a confirmed plan. Cached prices remain estimates, never authoritative.
+- [x] Invalidate on actual applied ZIP/radius/coupon or product/quantity changes, including edits outside /compare and cross-tab storage changes. No-op writes and item reordering retain confirmation. Applied changes clear confirmation even if later reverted; draft location edits do not invalidate it.
+- [x] Compare stored input key with current applied context and fetched dataset version before exposing confirmation; unknown dataset yields no confirmed plan, stale/malformed context is hidden immediately then removed. Storage failures have explicit session-only feedback.
+- [x] Use native radio/button/details controls, aria-pressed strategy selection, live status/error feedback and existing responsive/focus styles. Card selection and basket expansion are separate interactions. Keep simulated price/availability labels visible.
+- [ ] Observe actual desktop/mobile/keyboard strategy selection, grouped review, partial coverage, confirmation, refresh/navigation and invalidation in a browser.
 
-### Existing baseline
+### Verification - 2026-12-04
 
-One Store is already the default, ranked complete baskets and split assignments are calculated, and totals/savings are displayed. `listings` retains partial lines, but there is no explicit incomplete-store coverage UI. Ties currently sort alphabetically by store name. There is no confirmed plan, stop count, or Use This Plan action. Extend these results; do not create a second price engine.
+- npm.cmd test: PASS, 74 tests, zero failures/skips/TODOs. Includes 16 new plan/engine/store/UI tests and existing Mission 1/2 regression tests.
+- Tests cover complete ranking, incomplete coverage/subtotals, quantities/coupons/zero/unavailable prices, price-preserving store reuse, distance/ID ties and duplicate chain names, valid/unavailable/negative savings, both strategy confirmations, rejected incomplete plans, serialized contract validation/expiry, refresh-like store reloads, cross-tab events, storage failure, every applied-input invalidation, no-op/reordering retention, draft protection and restored strategy.
+- Component/store tests use the shared TypeScript hook/event-handler harness with mocked browser storage/events. They do not observe a DOM, native keyboard input, visual layout or actual browser route navigation.
+- npm.cmd run lint: PASS. npm.cmd run typecheck: PASS. npm.cmd run build: PASS, all 12 generated pages; existing parent-lockfile warning remains. No font/network retry was required this time.
+- git diff --check: PASS. Earlier pricing database/provider evidence reused; no migrations, seeds, fresh databases, live provider checks or hosted CI checks repeated.
+- Current browser inventory reports browser access host unavailable. Prior native Chrome verification was stopped by URL-confidence policy; no browser interaction success is claimed.
 
-Confirmed assignments must identify physical store locations. Define how edits to items, ZIP, quantities, or coupon preference invalidate/reconfirm the plan before Mission 4 consumes it. Prefer already-used stores for equal prices without claiming globally optimal routing or minimum stops.
+### One Store card-selection refinement
 
-### Tasks
+Removed the location dropdown, its label/container/CSS and partial-basket selection action. Native radio controls within each complete comparison card select its physical location; selected cards have a visible radio, border and status. The label covers the card summary; basket details/summary are outside that label, so selecting a store does not toggle expansion and expanding details does not select a store. Details show product quantities, metadata, eligible line totals and coupon requirements. Store name/address/distance, coverage and estimated total remain visible; duplicate name prefixes are removed from displayed addresses only, without changing stored/provider data.
 
-- [ ] Preserve existing One Store and Split & Save summaries while adding plan confirmation.
-- [ ] Verify the existing One Store default.
-- [ ] Preserve and regression-test existing complete-basket ranking.
-- [ ] Display incomplete basket coverage separately.
-- [ ] Convert existing cheapest per-item offers into confirmable location assignments.
-- [ ] Handle equal-price offers.
-- [ ] Preserve estimated totals and valid-baseline savings; label unavailable savings explicitly.
-- [ ] Display number of store stops.
-- [ ] Implement shopping plan review.
-- [ ] Persist the confirmed shopping plan.
-- [ ] Implement Use This Plan action.
+The review follows selected cards and Use This Plan confirms that physical ID. No complete baskets means no implicit incomplete fallback or selected store; separate incomplete coverage still shows partial subtotals and missing products, and confirmation stays disabled. Persistence, invalidation, Split & Save, API/DB/profile assignments are unchanged. Regression tests cover highest-ranked default, alternative radio selection/review/confirmation, independent expansion structure, further ranked cards, restoring a visible confirmed alternative, address presentation and incomplete-only results.
 
-### Acceptance Criteria
+### Completion boundary
 
-- Both shopping strategies are selectable.
-- Basket totals are accurate.
-- Incomplete baskets are not presented as complete.
-- Savings use a valid comparison baseline.
-- Confirmed plans contain product-to-store assignments.
+ShoppingPlan contract and implementation are ready for Mission 4 review, but Mission 3 stays IN PROGRESS until interactive acceptance is observed or reported. Mission 2's outstanding acceptance also remains visible. No Mission 4 checklist UI, schema changes, external providers, real prices, route optimization or server-authoritative calculations implemented. User requested local commit closeout for the implemented Mission 3 work and UI refinements, including these documents. No push or merge; interactive acceptance is still pending.
 
-### Out of Scope
+Modified files: src/compare-offers.ts, src/shopping-plan.ts, app/components/shopping-strategies.tsx, app/components/use-shopping-plan.ts, app/components/store-explorer.tsx, app/components/use-shopping-list.ts, app/components/use-shopping-preferences.ts, app/globals.css, tests/shopping-plan.test.mjs, tests/item-price-comparison.test.mjs, tests/helpers/component-harness.mjs, and affected documentation.
 
-Travel-aware optimization, manual reassignment, and external APIs.
+Local closeout commit title: feat: add persistent shopping plans and selectable store cards (parent 585c2ac; includes directory removal and direct-card selection). Runtime checks above are reused unchanged for this documentation/commit closeout.
 
 ---
 

@@ -18,6 +18,7 @@ Build Grocery List → Compare Prices & Choose Shopping Plan → Shopping Checkl
 - Display confirmed ZIP/radius separately; comparison navigation requires unapplied drafts to be applied or canceled.
 - Persist confirmed ZIP/radius in browser storage. A valid explicit URL ZIP takes precedence over the saved ZIP; otherwise restore the saved location.
 - Store discovery uses the confirmed radius and actual Geoapify locations, with straight-line distances, attribution and result-cap notices. Price comparisons use PostgreSQL-backed simulated profiles assigned consistently by real store ID. All prices, discounts and availability are simulated, not actual retailer offers. Configuration/database failures are shown explicitly; no static prices are substituted.
+- Discovery runs in the background through the existing combined pricing request; do not show a standalone discovered-store directory. Show real store names, addresses and distances only in One Store, Split & Save, individual price cards and plan review. Keep loading/error/empty-location and result-limit messages in the existing results area, with Geoapify/OpenStreetMap attribution beneath it.
 - Coupon preference.
 
 ### Product Discovery
@@ -44,7 +45,8 @@ Display two shopping strategies at the top of the page.
 **One Store**
 
 - Default shopping strategy.
-- Rank complete baskets by estimated total.
+- Rank complete baskets by estimated total. Select the highest-ranked complete basket by default, with a native radio control on each comparison card and a clear selected border/status. Restore a confirmed alternative when available.
+- Select a different store directly on its card to update plan review; reveal further ranked cards in place. Basket expansion is independent of selection. Do not use a location dropdown or silently select incomplete baskets when no complete basket exists.
 - Display store location, total, and item coverage.
 
 **Split & Save**
@@ -79,7 +81,9 @@ Before confirmation, display:
 - Estimated savings.
 - Missing items and coupon requirements.
 
-Provide a Use This Plan action.
+Provide a Use This Plan action for complete plans only. Incomplete stores have separate coverage/missing-product/partial-subtotal displays and cannot be confirmed. Review assignments grouped by physical store ID, with addresses, straight-line distances, quantities, coupon requirements and cent subtotals. Savings are unavailable without a comparable complete-basket baseline.
+
+Confirmed plans persist the applied location, coupon preference, dataset version and selected products/quantities with the strategy and physical assignments. Actual applied-input changes invalidate confirmation, including edits outside the comparison page; unapplied location drafts do not. A changed pricing dataset or expired known offer also requires a new confirmation. Show session-only feedback if browser storage is unavailable. Price and availability values remain visibly simulated estimates.
 
 ## Step 3 — Shopping Checklist (`/shopping-trip`)
 

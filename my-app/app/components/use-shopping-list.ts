@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 import { addShoppingItem, parseShoppingList, setShoppingQuantity, SHOPPING_LIST_KEY, type ShoppingItem } from '@/src/shopping-list';
+import { planItemsKey } from '@/src/shopping-plan';
+import { invalidateShoppingPlan } from './use-shopping-plan';
 
 const empty = { items: [] as ShoppingItem[], canSave: true };
 let snapshot = empty;
@@ -25,7 +27,9 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); window.removeEventListener('storage', sync); };
 }
 function update(change: (items: ShoppingItem[]) => ShoppingItem[]) {
-  const items = change(getSnapshot().items);
+  const previous = getSnapshot().items;
+  const items = change(previous);
+  if (planItemsKey(items) !== planItemsKey(previous)) invalidateShoppingPlan();
   let canSave = true;
   try { window.localStorage.setItem(SHOPPING_LIST_KEY, JSON.stringify(items)); }
   catch { canSave = false; }

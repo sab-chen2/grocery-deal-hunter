@@ -1,47 +1,13 @@
 import { test } from 'node:test';
+import { loadComponent, nodes, text } from './helpers/component-harness.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { Script } from 'node:vm';
-import ts from 'typescript';
 import { compareOffers, compareStoreIdentity } from '../src/compare-offers.ts';
 import { dollars } from '../src/demo-store.ts';
 
 const require = createRequire(import.meta.url);
 const jsx = require('react/jsx-runtime');
 
-// Exercise the actual TSX event handlers without a DOM; native keyboard behavior needs a browser check.
-function loadComponent(path, dependencies = {}, extra = '') {
-  let values = [], cursor = 0;
-  const hooks = {
-    useState(initial) {
-      const index = cursor++;
-      if (!(index in values)) values[index] = initial;
-      return [values[index], value => { values[index] = typeof value === 'function' ? value(values[index]) : value; }];
-    },
-    useEffect() {}, useRef: () => ({ current: null }),
-  };
-  const testModule = { exports: {} };
-  const source = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },
-  }).outputText;
-  const imports = { react: hooks, 'react/jsx-runtime': jsx, ...dependencies };
-  new Script(`(function(require,module,exports){${source}\n${extra}\n})`).runInThisContext()(
-    name => { if (!(name in imports)) throw new Error(`Unexpected import: ${name}`); return imports[name]; }, testModule, testModule.exports,
-  );
-  return { exports: testModule.exports, render(component, props, state) { if (state) values = state; cursor = 0; return component(props); } };
-}
-function nodes(tree, predicate) {
-  if (Array.isArray(tree)) return tree.flatMap(child => nodes(child, predicate));
-  if (!tree || typeof tree !== 'object') return [];
-  return [...(predicate(tree) ? [tree] : []), ...nodes(tree.props?.children, predicate)];
-}
-function text(tree) {
-  if (Array.isArray(tree)) return tree.map(text).join('');
-  if (tree === null || tree === undefined || typeof tree === 'boolean') return '';
-  if (typeof tree !== 'object') return String(tree);
-  return text(tree.props?.children);
-}
 const item = { id: 'product:1', productId: 1, name: 'Milk', size: '1 gallon', quantity: 3 };
 const product = { productId: 1, name: 'Milk', brand: 'Farm', size: '1 gallon' };
 const offer = (price, coupon = null) => ({ ...product, price, coupon, validUntil: null, available: true });
@@ -144,14 +110,16 @@ test('comparison shell keeps Edit list ZIP, preferences, strategy order, loading
     './use-shopping-preferences': { useShoppingPreferences: () => preferences },
     'next/link': { default: 'a' }, 'next/navigation': { useRouter: () => ({ push() {} }) },
     './use-shopping-list': { useShoppingList: () => ({ items: [item], count: 3 }) },
-    './shopping-list-panel': { default: Component }, './nearby-stores': { default: Component },
+    './shopping-list-panel': { default: Component },
     './item-price-comparison': { default: 'comparison-cards' },
+    './shopping-strategies': { default: 'shopping-strategies' },
+    './use-shopping-plan': { useShoppingPlan: () => ({ confirmed: null, canSave: true }) },
     '@/src/demo-store': { dollars }, '@/src/compare-offers': { compareOffers },
     '@/src/shopping-preferences': { resolveZip: (url, saved) => url || saved, validateLocation() {} },
     '@/src/comparison-prerequisites': { comparisonIssue: () => null },
   }, 'module.exports.Explorer = Explorer;');
   const props = { comparison: true, initialZip: '02108' };
-  const state = status => ['02108', 10, '', [store('a', 'Market', [offer(1)])], [product], null, 'Pricing unavailable', status, 0, '', '', '', false];
+  const state = status => ['02108', 10, '', [store('a', 'Market', [offer(1)])], [product], null, 'Pricing unavailable', status, 0, '', '', '', null, 'simulated-v1'];
   let tree = harness.render(harness.exports.Explorer, props, state('ready'));
   assert.equal(nodes(tree, node => text(node) === 'Edit list ↗')[0].props.href, '/?zip=02108');
   assert.match(text(tree), /Confirmed ZIP: 02108.*Preferred radius: 10/);
@@ -159,13 +127,36 @@ test('comparison shell keeps Edit list ZIP, preferences, strategy order, loading
   const children = nodes(tree, node => node.props?.className === 'shop-main')[0].props.children.flat(Infinity).filter(Boolean);
   const comparisonBlock = children.find(node => node.type === jsx.Fragment);
   const strategyChildren = comparisonBlock.props.children;
-  assert.equal(strategyChildren[0].props.className, 'comparison-switch');
+  assert.equal(strategyChildren[0].type, 'shopping-strategies');
+  assert.equal(strategyChildren[0].props.weekly, false);
+  assert.equal(strategyChildren[0].props.context.zip, '02108');
+  assert.equal(strategyChildren[0].props.context.radius, 10);
   assert.equal(strategyChildren.at(-1).type, 'comparison-cards');
+  assert.equal(strategyChildren[0].props.result.listings[0].store.name, 'Market');
+  assert.equal(strategyChildren.at(-1).props.result.listings[0].store.name, 'Market');
+  for (const comparison of [false, true]) {
+    const ready = state('ready');
+    ready[5] = { truncated: true, omitted: 2 };
+    tree = harness.render(harness.exports.Explorer, { ...props, comparison }, ready);
+    assert.doesNotMatch(text(tree), /Grocery stores near|stores found/);
+    assert.equal(nodes(tree, node => /nearby-store/.test(node.props?.className || '')).length, 0);
+    assert.equal(nodes(tree, node => node.type === 'a' && node.props.href === 'https://www.geoapify.com/').length, 1);
+    assert.equal(nodes(tree, node => node.type === 'a' && node.props.href === 'https://www.openstreetmap.org/copyright').length, 1);
+    assert.match(text(tree), /All prices, discounts, and availability are simulated/);
+    assert.match(text(tree), /limited set of results/);
+    assert.match(text(tree), /2 incomplete store listings omitted/);
+    if (!comparison) assert.doesNotMatch(text(tree), /Market|a Main St/);
+    const noStores = state('ready'); noStores[3] = [];
+    tree = harness.render(harness.exports.Explorer, { ...props, comparison }, noStores);
+    assert.match(text(tree), /No complete grocery store locations were found within 10 miles of ZIP 02108/);
+  }
   tree = harness.render(harness.exports.Explorer, props, state('loading'));
   assert.match(text(tree), /Checking the shelves/);
+  assert.match(text(tree), /Finding nearby grocery stores and simulated prices in 02108, within 10 miles/);
   assert.equal(nodes(tree, node => node.type === 'comparison-cards').length, 0);
   tree = harness.render(harness.exports.Explorer, props, state('error'));
   assert.match(text(tree), /Pricing unavailable/);
+  assert.equal(nodes(tree, node => node.props?.role === 'alert').length, 1);
   nodes(tree, node => node.type === 'button' && text(node) === 'Try again')[0].props.onClick();
   assert.match(text(harness.render(harness.exports.Explorer, props)), /Checking the shelves/);
   preferences = { ...preferences, loaded: false };

@@ -159,6 +159,20 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 .comparison-offer-price { font-variant-numeric: tabular-nums; }
 .offer-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; }
 .offer-pagination button { min-height: 44px; }
+.selected-basket { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.basket-select { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
+.basket-select input[type=radio] { min-height: auto; width: 18px; height: 18px; flex-shrink: 0; margin-top: 4px; accent-color: var(--ink); }
+.basket-select-content { display: block; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.basket-total .store-name { font: 27px Georgia, serif; letter-spacing: normal; }
+.basket-address, .basket-distance { display: block; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.basket-selection-status { display: block; font-size: 12px; font-weight: 600; margin-bottom: 14px; }
+.plan-review { margin: 24px 0; padding: 20px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.plan-review > p, .plan-totals p { margin: 10px 0; }
+.plan-lines { list-style: none; padding: 0; }
+.plan-lines li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.plan-lines p { font-size: 13px; }
+.incomplete-baskets { margin: 20px 0; }
+.incomplete-baskets > summary { cursor: pointer; padding: 12px 0; min-height: 44px; }
 @media (max-width: 600px) {
   .comparison-product, .comparison-lowest { display: block; width: 100%; padding-right: 0; }
   .comparison-lowest { margin-top: 12px; }
@@ -249,12 +263,6 @@ details li small { display: block; color: var(--muted); font-size: 10px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } button, .button { transition: none; } }
 
 .mobile-list-button { display: none; }
-.nearby-stores { margin-top: 32px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-.nearby-stores > p { margin: 12px 0; }
-.nearby-store-list { list-style: none; margin: 16px 0; padding: 0; max-height: 420px; overflow-y: auto; }
-.nearby-store-list li { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 16px 4px; }
-.nearby-store-list li div { min-width: 0; overflow-wrap: anywhere; }
-.nearby-store-list strong { white-space: nowrap; }
 .location-bar form { flex-wrap: wrap; }
 .location-bar select { min-height: 44px; font-size: 16px; }
 .mobile-list-drawer { border: 1px solid var(--line); border-radius: 14px 14px 0 0; padding: 0; width: 100%; max-width: 600px; max-height: 85dvh; margin: auto auto 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
