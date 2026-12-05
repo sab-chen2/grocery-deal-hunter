@@ -266,9 +266,10 @@ test('incomplete-only results never select a store; coverage remains separate an
   assert.equal(nodes(tree, node => node.type === 'input' && node.props.type === 'radio').length, 0);
   assert.equal(nodes(tree, node => node.type === 'button' && text(node) === 'Use This Plan')[0].props.disabled, true);
   assert.match(text(tree), /No complete basket is selected/);
-  const totalNode = nodes(tree, node => node.type === hook.exports.PlanTotals)[0];
-  assert.equal(totalNode.props.draft.stores.length, 0);
-  assert.match(text(hook.render(totalNode.type, totalNode.props)), /Savings unavailable/);
+  const summary = nodes(tree, node => node.props?.className === 'plan-review')[0];
+  assert.match(text(summary), /Total unavailable/);
+  assert.match(text(summary), /Partial subtotal/);
+  assert.doesNotMatch(text(summary), /Save |Savings unavailable/);
   const incompleteNode = nodes(tree, node => node.type === hook.exports.IncompleteBaskets)[0];
   const partialHarness = strategies();
   const partialTree = partialHarness.render(partialHarness.exports.IncompleteBaskets, incompleteNode.props);
@@ -278,6 +279,51 @@ test('incomplete-only results never select a store; coverage remains separate an
   tree = hook.render(hook.exports.default, { ...strategyProps, weekly: true, disabled: true, confirmed });
   assert.match(text(tree), /previously confirmed plan remains tied to the applied location/);
   assert.equal(nodes(tree, node => node.type === 'button' && text(node) === 'Use This Plan')[0].props.disabled, true);
+});
+
+test('compact summary hides duplicate details but confirms the complete coupon-aware plan contract', () => {
+  const ctx = { ...context, coupons: true };
+  const source = [{ ...store('geo:a', [offer(1, 1.15, { price: 0.85, code: 'SAVE' }), offer(2, 2)]), address: 'Same chain, 123 Main St, Brooklyn, NY, 11201' }];
+  const comparison = compareOffers(source, items, true);
+  const expected = plans.reviewShoppingPlan(comparison, 'one-store');
+  const hook = strategies(); let saved;
+  const tree = hook.render(hook.exports.default, { ...strategyProps, result: comparison, context: ctx, onConfirm: plan => { saved = plan; } });
+  const summary = nodes(tree, node => node.props?.className === 'plan-review')[0];
+  assert.match(text(summary), /SHOPPING PLAN SUMMARYOne Store/);
+  assert.ok(text(summary).includes('$4.55'));
+  assert.match(text(summary), /2\/2 products covered1 store stop1 product requires coupons/);
+  assert.match(text(summary), /123 Main St, Brooklyn/);
+  assert.match(text(summary), /0.06 miles away/);
+  assert.doesNotMatch(text(summary), /Dataset|simulated-v1|Applied ZIP|mile radius|Coupons included|Item 1|Item 2|Brand|SAVE|Store subtotal|Save /);
+  assert.equal(nodes(summary, node => node.props?.className === 'plan-lines').length, 0);
+  assert.match(text(summary), /Simulated prices, discounts and availability/);
+  nodes(summary, node => node.type === 'button' && text(node) === 'Use This Plan')[0].props.onClick();
+  assert.deepEqual(saved.stores, expected.stores);
+  assert.deepEqual(saved.context, ctx);
+  assert.equal(saved.stores[0].lines[0].quantity, 3);
+  assert.equal(saved.stores[0].lines[0].couponCode, 'SAVE');
+  assert.equal(saved.stores[0].lines[0].unitCents, 85);
+  assert.equal(saved.totalCents, 455);
+  assert.equal(saved.context.datasetVersion, 'simulated-v1');
+  assert.ok(plans.readConfirmedPlan(JSON.stringify(saved), ctx));
+});
+
+test('summary shows only meaningful supported savings and uses unique stores/coupon products rather than quantities', () => {
+  const hook = strategies();
+  let tree = hook.render(hook.exports.default, { ...strategyProps, weekly: true });
+  const summary = () => nodes(tree, node => node.props?.className === 'plan-review')[0];
+  assert.ok(text(summary()).includes('Save $2.45'));
+  assert.match(text(summary()), /2 store stops0 products require coupons/);
+  assert.doesNotMatch(text(summary()), /miles away/);
+  const noBaseline = compareOffers([store('geo:a', [offer(1, 1)]), store('geo:b', [offer(2, 2)])], items);
+  tree = hook.render(hook.exports.default, { ...strategyProps, weekly: true, result: noBaseline });
+  assert.doesNotMatch(text(summary()), /Save |Savings unavailable/);
+  tree = hook.render(hook.exports.default, strategyProps);
+  assert.doesNotMatch(text(summary()), /Save /);
+  nodes(tree, node => node.type === 'input' && node.props.value === 'geo:b')[0].props.onChange();
+  tree = hook.render(hook.exports.default, strategyProps);
+  assert.ok(text(summary()).includes('$5.85'));
+  assert.doesNotMatch(text(summary()), /Save |more than the cheapest/);
 });
 
 test('complete cards reveal further ranked stores and restore a persisted alternative as visible and selected', () => {

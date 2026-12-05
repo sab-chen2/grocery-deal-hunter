@@ -26,6 +26,7 @@ export default function ShoppingStrategies({ result, context, weekly, onStrategy
   const selectedId = storeId ?? (confirmed?.strategy === 'one-store' ? confirmed.stores[0].id : undefined);
   const selected = String((result.baskets.find(basket => String(basket.store.id) === selectedId) || result.baskets[0])?.store.id ?? '');
   const draft = reviewShoppingPlan(result, weekly ? 'split' : 'one-store', selected);
+  const couponProducts = draft.stores.reduce((count, store) => count + store.lines.filter(line => line.couponRequired).length, 0);
   const shown = Math.max(visibleBaskets, result.baskets.findIndex(basket => String(basket.store.id) === selected) + 1);
   return <section aria-label="Shopping strategy and plan review">
     <div className="comparison-switch" role="group" aria-label="How to compare">
@@ -58,20 +59,19 @@ export default function ShoppingStrategies({ result, context, weekly, onStrategy
       <IncompleteBaskets baskets={result.incompleteBaskets} requested={result.bestOffers.length} />
     </>}
     <section className="plan-review" aria-labelledby="plan-review-title">
-      <h3 id="plan-review-title">Review your {weekly ? 'Split & save' : 'One Store'} plan</h3>
-      <p>Applied ZIP {context.zip} · {context.radius} mile radius · Coupons {context.coupons ? 'included' : 'excluded'} · Dataset {context.datasetVersion}</p>
-      <PlanTotals draft={draft} />
+      <div className="plan-summary-heading">
+        <div><p className="eyebrow">SHOPPING PLAN SUMMARY</p><h3 id="plan-review-title">{weekly ? 'Split & save' : 'One Store'}</h3></div>
+        <div className="plan-summary-total"><span>{draft.complete ? 'Estimated total' : 'Incomplete plan'}</span><strong>{draft.complete ? money(draft.totalCents!) : 'Total unavailable'}</strong>{!draft.complete && <small>Partial subtotal: {money(draft.partialSubtotalCents)}</small>}</div>
+      </div>
+      <ul className="plan-summary-stores">{draft.stores.map(store => <li key={store.id}><strong>{store.name}</strong><span title={displayAddress(store.name, store.address)}>{displayAddress(store.name, store.address).split(',').map(part => part.trim()).filter(Boolean).slice(0, 2).join(', ') || 'Address not provided'}</span>{draft.stopCount === 1 && <small>{distance(store.distanceMeters)}</small>}</li>)}</ul>
+      <div className="plan-summary-meta"><span>{draft.coveredProducts}/{draft.requestedProducts} products covered</span><span>{draft.stopCount} {draft.stopCount === 1 ? 'store stop' : 'store stops'}</span><span>{couponProducts} {couponProducts === 1 ? 'product requires' : 'products require'} coupons</span></div>
+      {draft.complete && draft.baselineCents !== null && draft.savingsCents !== null && draft.savingsCents > 0 && <p className="plan-summary-savings">Save {money(draft.savingsCents)} compared with the cheapest complete one-store basket.</p>}
       {!weekly && !selected && <p role="status">No complete basket is selected. Try Split &amp; save or adjust your list or location.</p>}
       {!draft.complete && <p className="notice" role="status">Incomplete plan. Missing products: {draft.missingProducts.map(item => `${item.name} (Qty ${item.quantity})`).join(', ') || 'Add products to your list'}. Only complete plans can be confirmed.</p>}
-      {draft.stores.map(store => <article className="basket-card" key={store.id}>
-        <h4>{store.name}</h4><p>{displayAddress(store.name, store.address)}</p><p>{distance(store.distanceMeters)}</p>
-        <ul className="plan-lines">{store.lines.map(line => <li key={line.itemId}><div><strong>{line.name}</strong><p>{line.brand || 'Brand not provided'} · {line.size || 'Package size not provided'} · Qty {line.quantity}</p><p>{money(line.unitCents)} per package{line.couponRequired ? ` · Simulated coupon required${line.couponCode ? `: ${line.couponCode}` : ''}` : ''}</p>{line.validUntil && <p>Simulated offer ends: {line.validUntil}</p>}</div><strong>{money(line.totalCents)}</strong></li>)}</ul>
-        <p><strong>Store subtotal: {money(store.subtotalCents)}</strong></p>
-      </article>)}
-      <p className="fine-print">Simulated prices, discounts and availability. Not actual retailer offers or confirmed stock. Estimates exclude tax and travel. Cached plan prices are estimates.</p>
+      <p className="fine-print">Simulated prices, discounts and availability. Not actual retailer offers or confirmed stock. Estimates exclude tax and travel.</p>
       {disabled && <p role="status">Apply or cancel location changes before confirming a plan. Your previously confirmed plan remains tied to the applied location.</p>}
       {error && <p role="alert">{error}</p>}
-      <button type="button" disabled={!draft.complete || disabled} onClick={() => {
+      <button type="button" className="plan-confirm-button" disabled={!draft.complete || disabled} onClick={() => {
         try { onConfirm(confirmShoppingPlan(draft, context)); setError(''); }
         catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to confirm plan.'); }
       }}>Use This Plan</button>

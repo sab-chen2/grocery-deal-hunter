@@ -454,7 +454,7 @@ Dependency: Mission 2 implementation is committed at 585c2ac with successful che
 - [x] Derive split physical-location assignments from existing cheapest eligible lines. Resolve constrained products first (fewest equally cheapest candidates, then item ID), prefer already-used store IDs on ties, then straight-line distance and stable ID. Never increase price; greedy heuristic only, no globally optimal stop-count claim.
 - [x] Count stops by unique normalized physical store ID, not store name. Preserve cents, quantities, coupon opt-in, explicit unavailable offers and missing prices.
 - [x] Display estimated complete total or clearly labeled partial subtotal, product coverage, unique stop count, and savings only against the cheapest comparable complete One Store basket. Label missing baseline as unavailable; show higher-cost store choices as an additional cost.
-- [x] Provide grouped store review with names, real addresses/distances, assigned product metadata/quantities, unit/line cents, applied simulated coupon/code, known expiry and subtotals.
+- [x] Provide a compact shopping plan summary: selected strategy, store names/concise addresses, prominent total, product coverage/stop count, single-stop distance and count of assigned products requiring coupons. Show savings only when positive and supported by a complete-basket baseline. Keep missing-product warnings, simulated disclosures and prominent Use This Plan. Hide dataset/applied-preference text and duplicate product breakdown; retain all details in the confirmed contract.
 - [x] Use This Plan confirms either complete strategy; incomplete and empty plans cannot be confirmed. Partial-plan confirmation is not supported.
 - [x] Persist ShoppingPlan v1 under grocery-deal-hunter:shopping-plan:v1 with confirmed strategy, physical assignments, items/quantities/prices/totals/missing products, applied ZIP/radius/coupons, dataset version and confirmation timestamp.
 - [x] Validate cached plan structure, identities, quantities, cent arithmetic, totals, coverage, coupon preference and known expiry before returning a confirmed plan. Cached prices remain estimates, never authoritative.
@@ -463,9 +463,9 @@ Dependency: Mission 2 implementation is committed at 585c2ac with successful che
 - [x] Use native radio/button/details controls, aria-pressed strategy selection, live status/error feedback and existing responsive/focus styles. Card selection and basket expansion are separate interactions. Keep simulated price/availability labels visible.
 - [ ] Observe actual desktop/mobile/keyboard strategy selection, grouped review, partial coverage, confirmation, refresh/navigation and invalidation in a browser.
 
-### Verification - 2026-12-04
+### Verification - 2026-12-05
 
-- npm.cmd test: PASS, 74 tests, zero failures/skips/TODOs. Includes 16 new plan/engine/store/UI tests and existing Mission 1/2 regression tests.
+- npm.cmd test: PASS, 77 tests, zero failures/skips/TODOs. Includes 18 plan/engine/store/UI tests plus seven individual-grid tests and existing Mission 1/2 regression tests.
 - Tests cover complete ranking, incomplete coverage/subtotals, quantities/coupons/zero/unavailable prices, price-preserving store reuse, distance/ID ties and duplicate chain names, valid/unavailable/negative savings, both strategy confirmations, rejected incomplete plans, serialized contract validation/expiry, refresh-like store reloads, cross-tab events, storage failure, every applied-input invalidation, no-op/reordering retention, draft protection and restored strategy.
 - Component/store tests use the shared TypeScript hook/event-handler harness with mocked browser storage/events. They do not observe a DOM, native keyboard input, visual layout or actual browser route navigation.
 - npm.cmd run lint: PASS. npm.cmd run typecheck: PASS. npm.cmd run build: PASS, all 12 generated pages; existing parent-lockfile warning remains. No font/network retry was required this time.
@@ -477,6 +477,12 @@ Dependency: Mission 2 implementation is committed at 585c2ac with successful che
 Removed the location dropdown, its label/container/CSS and partial-basket selection action. Native radio controls within each complete comparison card select its physical location; selected cards have a visible radio, border and status. The label covers the card summary; basket details/summary are outside that label, so selecting a store does not toggle expansion and expanding details does not select a store. Details show product quantities, metadata, eligible line totals and coupon requirements. Store name/address/distance, coverage and estimated total remain visible; duplicate name prefixes are removed from displayed addresses only, without changing stored/provider data.
 
 The review follows selected cards and Use This Plan confirms that physical ID. No complete baskets means no implicit incomplete fallback or selected store; separate incomplete coverage still shows partial subtotals and missing products, and confirmation stays disabled. Persistence, invalidation, Split & Save, API/DB/profile assignments are unchanged. Regression tests cover highest-ranked default, alternative radio selection/review/confirmation, independent expansion structure, further ranked cards, restoring a visible confirmed alternative, address presentation and incomplete-only results.
+
+### Compact plan summary refinement - 2026-12-05
+
+The default review no longer repeats detailed product assignments or dataset/ZIP/radius/coupon preferences already shown elsewhere. Selected strategy, concise physical locations, prominent estimated total (or explicit incomplete/partial subtotal), product coverage, unique stop count, single-stop distance and coupon-product count form a compact cream/green summary. Only positive supported savings appear; zero, negative and unavailable savings are omitted from this summary. Existing strategy comparison results retain their prior detail and messaging.
+
+Use This Plan still calls confirmShoppingPlan with the entire original draft and applied context. All physical IDs, assignments/quantities, unit/line cents, coupons/expiry, full source addresses, subtotals, baseline/savings, dataset/input key and timestamp persist unchanged for Mission 4. Tests explicitly verify the hidden details remain in the round-trippable confirmed payload; coupon products are counted once per assigned product, not by package quantity. Persistence/invalidation, prices, APIs and schema unchanged. No checklist implemented.
 
 ### Completion boundary
 

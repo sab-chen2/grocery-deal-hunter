@@ -63,20 +63,18 @@ Compare More Stores opens a bounded accessible comparison dialog. Show full addr
 
 Images are generic OpenMoji illustrations under CC BY-SA 4.0, stored locally as WebP with source/license attribution. They are not actual branded product photographs. Use Next Image, contain sizing, alt text and a placeholder for missing/failed images. Provide an Edit List action that preserves existing selections and applied location preferences.
 
-### Shopping Plan Review
+### Shopping Plan Summary
 
-Before confirmation, display:
+Before confirmation, show a compact cream/green summary with:
 
-- Selected stores.
-- Product assignments.
-- Estimated basket total.
-- Number of stops.
-- Estimated savings.
-- Missing items and coupon requirements.
+- Selected strategy and physical store names with concise addresses.
+- Prominent estimated total; explicit incomplete status and partial subtotal when needed.
+- Product coverage, unique store-stop count and distance for a single stop.
+- Number of assigned products whose eligible price requires a coupon (not package quantities).
+- Savings only when positive and supported by a comparable complete-basket baseline.
+- Missing-product warnings, simulated pricing/availability disclosure and prominent Use This Plan.
 
-Provide a Use This Plan action for complete plans only. Incomplete stores have separate coverage/missing-product/partial-subtotal displays and cannot be confirmed. Review assignments grouped by physical store ID, with addresses, straight-line distances, quantities, coupon requirements and cent subtotals. Savings are unavailable without a comparable complete-basket baseline.
-
-Confirmed plans persist the applied location, coupon preference, dataset version and selected products/quantities with the strategy and physical assignments. Actual applied-input changes invalidate confirmation, including edits outside the comparison page; unapplied location drafts do not. A changed pricing dataset or expired known offer also requires a new confirmation. Show session-only feedback if browser storage is unavailable. Price and availability values remain visibly simulated estimates.
+Do not repeat dataset version, ZIP/radius/coupon preference text or the detailed product breakdown. Product details are already accessible in comparison results; all assignments, quantities, prices, coupon details, physical IDs, full addresses and applied context remain in the confirmed plan for the future checklist. Only complete plans may be confirmed. Applied-input changes invalidate confirmation; unapplied drafts do not. Show session-only feedback if browser storage is unavailable. A changed pricing dataset or expired known offer requires new confirmation.
 
 ## Step 3 — Shopping Checklist (`/shopping-trip`)
 
