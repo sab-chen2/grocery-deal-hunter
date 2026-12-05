@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d55f76b5f9da3301a10691ec67cc3289d3e6e7dbac282e5fcd7896bd9570df8c'>;
+  StorageHashBase<'98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3'>;
 export type ExecutionHash =
   ExecutionHashBase<'4ee268f5c0e958160548c28a6033a1d573d1bc5700d040b00931ca418f9a377d'>;
 export type ProfileHash =
@@ -304,6 +304,12 @@ export type FieldOutputTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     };
+    readonly PricingProfile: {
+      readonly datasetVersion: CodecTypes['pg/text@1']['output'];
+      readonly label: CodecTypes['pg/text@1']['output'];
+      readonly profileId: CodecTypes['pg/text@1']['output'];
+      readonly profileIndex: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Product: {
       readonly brand: CodecTypes['pg/text@1']['output'];
       readonly category: CodecTypes['pg/text@1']['output'];
@@ -320,12 +326,32 @@ export type FieldOutputTypes = {
       readonly matchConfidence: CodecTypes['pg/float8@1']['output'];
       readonly productId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly RateLimit: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly keyHash: CodecTypes['pg/text@1']['output'];
+      readonly policy: CodecTypes['pg/text@1']['output'];
+      readonly rateLimitId: CodecTypes['pg/int4@1']['output'];
+      readonly windowStart: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
     readonly Session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly locationId: CodecTypes['pg/int4@1']['output'] | null;
       readonly sessionId: CodecTypes['pg/int4@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'] | null;
       readonly userId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly SimulatedOffer: {
+      readonly available: CodecTypes['pg/bool@1']['output'];
+      readonly couponCents: CodecTypes['pg/int4@1']['output'] | null;
+      readonly couponCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly productId: CodecTypes['pg/int4@1']['output'];
+      readonly profileId: CodecTypes['pg/text@1']['output'];
+      readonly regularCents: CodecTypes['pg/int4@1']['output'];
+      readonly saleCents: CodecTypes['pg/int4@1']['output'] | null;
+      readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     };
     readonly Store: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -349,6 +375,7 @@ export type FieldOutputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
+      readonly passwordHash: CodecTypes['pg/text@1']['output'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -426,6 +453,12 @@ export type FieldInputTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
+    readonly PricingProfile: {
+      readonly datasetVersion: CodecTypes['pg/text@1']['input'];
+      readonly label: CodecTypes['pg/text@1']['input'];
+      readonly profileId: CodecTypes['pg/text@1']['input'];
+      readonly profileIndex: CodecTypes['pg/int4@1']['input'];
+    };
     readonly Product: {
       readonly brand: CodecTypes['pg/text@1']['input'];
       readonly category: CodecTypes['pg/text@1']['input'];
@@ -442,12 +475,32 @@ export type FieldInputTypes = {
       readonly matchConfidence: CodecTypes['pg/float8@1']['input'];
       readonly productId: CodecTypes['pg/int4@1']['input'];
     };
+    readonly RateLimit: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly keyHash: CodecTypes['pg/text@1']['input'];
+      readonly policy: CodecTypes['pg/text@1']['input'];
+      readonly rateLimitId: CodecTypes['pg/int4@1']['input'];
+      readonly windowStart: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
     readonly Session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly locationId: CodecTypes['pg/int4@1']['input'] | null;
       readonly sessionId: CodecTypes['pg/int4@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly SimulatedOffer: {
+      readonly available: CodecTypes['pg/bool@1']['input'];
+      readonly couponCents: CodecTypes['pg/int4@1']['input'] | null;
+      readonly couponCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly productId: CodecTypes['pg/int4@1']['input'];
+      readonly profileId: CodecTypes['pg/text@1']['input'];
+      readonly regularCents: CodecTypes['pg/int4@1']['input'];
+      readonly saleCents: CodecTypes['pg/int4@1']['input'] | null;
+      readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
     readonly Store: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -471,6 +524,7 @@ export type FieldInputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
+      readonly passwordHash: CodecTypes['pg/text@1']['input'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -548,6 +602,12 @@ export type StorageColumnTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     };
+    readonly PricingProfile: {
+      readonly datasetVersion: CodecTypes['pg/text@1']['output'];
+      readonly label: CodecTypes['pg/text@1']['output'];
+      readonly profileId: CodecTypes['pg/text@1']['output'];
+      readonly profileIndex: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Product: {
       readonly brand: CodecTypes['pg/text@1']['output'];
       readonly category: CodecTypes['pg/text@1']['output'];
@@ -564,12 +624,32 @@ export type StorageColumnTypes = {
       readonly matchConfidence: CodecTypes['pg/float8@1']['output'];
       readonly productId: CodecTypes['pg/int4@1']['output'];
     };
+    readonly RateLimit: {
+      readonly attempts: CodecTypes['pg/int4@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly keyHash: CodecTypes['pg/text@1']['output'];
+      readonly policy: CodecTypes['pg/text@1']['output'];
+      readonly rateLimitId: CodecTypes['pg/int4@1']['output'];
+      readonly windowStart: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
     readonly Session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly locationId: CodecTypes['pg/int4@1']['output'] | null;
       readonly sessionId: CodecTypes['pg/int4@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'] | null;
       readonly userId: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly SimulatedOffer: {
+      readonly available: CodecTypes['pg/bool@1']['output'];
+      readonly couponCents: CodecTypes['pg/int4@1']['output'] | null;
+      readonly couponCode: CodecTypes['pg/text@1']['output'] | null;
+      readonly productId: CodecTypes['pg/int4@1']['output'];
+      readonly profileId: CodecTypes['pg/text@1']['output'];
+      readonly regularCents: CodecTypes['pg/int4@1']['output'];
+      readonly saleCents: CodecTypes['pg/int4@1']['output'] | null;
+      readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     };
     readonly Store: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -593,6 +673,7 @@ export type StorageColumnTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
+      readonly passwordHash: CodecTypes['pg/text@1']['output'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/int4@1']['output'];
@@ -670,6 +751,12 @@ export type StorageColumnInputTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
+    readonly PricingProfile: {
+      readonly datasetVersion: CodecTypes['pg/text@1']['input'];
+      readonly label: CodecTypes['pg/text@1']['input'];
+      readonly profileId: CodecTypes['pg/text@1']['input'];
+      readonly profileIndex: CodecTypes['pg/int4@1']['input'];
+    };
     readonly Product: {
       readonly brand: CodecTypes['pg/text@1']['input'];
       readonly category: CodecTypes['pg/text@1']['input'];
@@ -686,12 +773,32 @@ export type StorageColumnInputTypes = {
       readonly matchConfidence: CodecTypes['pg/float8@1']['input'];
       readonly productId: CodecTypes['pg/int4@1']['input'];
     };
+    readonly RateLimit: {
+      readonly attempts: CodecTypes['pg/int4@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly keyHash: CodecTypes['pg/text@1']['input'];
+      readonly policy: CodecTypes['pg/text@1']['input'];
+      readonly rateLimitId: CodecTypes['pg/int4@1']['input'];
+      readonly windowStart: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
     readonly Session: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly locationId: CodecTypes['pg/int4@1']['input'] | null;
       readonly sessionId: CodecTypes['pg/int4@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'] | null;
       readonly userId: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly SimulatedOffer: {
+      readonly available: CodecTypes['pg/bool@1']['input'];
+      readonly couponCents: CodecTypes['pg/int4@1']['input'] | null;
+      readonly couponCode: CodecTypes['pg/text@1']['input'] | null;
+      readonly productId: CodecTypes['pg/int4@1']['input'];
+      readonly profileId: CodecTypes['pg/text@1']['input'];
+      readonly regularCents: CodecTypes['pg/int4@1']['input'];
+      readonly saleCents: CodecTypes['pg/int4@1']['input'] | null;
+      readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
     readonly Store: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -715,6 +822,7 @@ export type StorageColumnInputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
+      readonly passwordHash: CodecTypes['pg/text@1']['input'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/int4@1']['input'];
@@ -814,6 +922,14 @@ export namespace Models {
     storeLocation: public_StoreLocation;
     readonly [RelationKeys]?: 'product' | 'storeLocation';
   };
+  export type public_PricingProfile = {
+    datasetVersion: CodecTypes['pg/text@1']['output'];
+    label: CodecTypes['pg/text@1']['output'];
+    profileId: CodecTypes['pg/text@1']['output'];
+    profileIndex: CodecTypes['pg/int4@1']['output'];
+    offers: public_SimulatedOffer[];
+    readonly [RelationKeys]?: 'offers';
+  };
   export type public_Product = {
     brand: CodecTypes['pg/text@1']['output'];
     category: CodecTypes['pg/text@1']['output'];
@@ -828,7 +944,8 @@ export namespace Models {
     followedItems: public_FollowedItem[];
     matches: public_ProductMatch[];
     prices: public_Price[];
-    readonly [RelationKeys]?: 'deals' | 'followedItems' | 'matches' | 'prices';
+    simulatedOffers: public_SimulatedOffer[];
+    readonly [RelationKeys]?: 'deals' | 'followedItems' | 'matches' | 'prices' | 'simulatedOffers';
   };
   export type public_ProductMatch = {
     listItemId: CodecTypes['pg/int4@1']['output'];
@@ -838,15 +955,39 @@ export namespace Models {
     product: public_Product;
     readonly [RelationKeys]?: 'listItem' | 'product';
   };
+  export type public_RateLimit = {
+    attempts: CodecTypes['pg/int4@1']['output'];
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    keyHash: CodecTypes['pg/text@1']['output'];
+    policy: CodecTypes['pg/text@1']['output'];
+    rateLimitId: CodecTypes['pg/int4@1']['output'];
+    windowStart: CodecTypes['pg/timestamptz-string@1']['output'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Session = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
     locationId: CodecTypes['pg/int4@1']['output'] | null;
     sessionId: CodecTypes['pg/int4@1']['output'];
+    tokenHash: CodecTypes['pg/text@1']['output'] | null;
     userId: CodecTypes['pg/int4@1']['output'] | null;
     location: public_UserLocation | null;
     user: public_User | null;
     readonly [RelationKeys]?: 'location' | 'user';
+  };
+  export type public_SimulatedOffer = {
+    available: CodecTypes['pg/bool@1']['output'];
+    couponCents: CodecTypes['pg/int4@1']['output'] | null;
+    couponCode: CodecTypes['pg/text@1']['output'] | null;
+    productId: CodecTypes['pg/int4@1']['output'];
+    profileId: CodecTypes['pg/text@1']['output'];
+    regularCents: CodecTypes['pg/int4@1']['output'];
+    saleCents: CodecTypes['pg/int4@1']['output'] | null;
+    validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    product: public_Product;
+    profile: public_PricingProfile;
+    readonly [RelationKeys]?: 'product' | 'profile';
   };
   export type public_Store = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -877,6 +1018,7 @@ export namespace Models {
   export type public_User = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     email: CodecTypes['pg/text@1']['output'];
+    passwordHash: CodecTypes['pg/text@1']['output'] | null;
     supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
@@ -923,9 +1065,12 @@ export declare const models: {
     GroceryList: Models.public_GroceryList;
     GroceryListItem: Models.public_GroceryListItem;
     Price: Models.public_Price;
+    PricingProfile: Models.public_PricingProfile;
     Product: Models.public_Product;
     ProductMatch: Models.public_ProductMatch;
+    RateLimit: Models.public_RateLimit;
     Session: Models.public_Session;
+    SimulatedOffer: Models.public_SimulatedOffer;
     Store: Models.public_Store;
     StoreLocation: Models.public_StoreLocation;
     User: Models.public_User;
@@ -1462,6 +1607,34 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly PricingProfile: {
+              columns: {
+                readonly datasetVersion: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly label: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly profileId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly profileIndex: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['profileId'] };
+              uniques: readonly [{ readonly columns: readonly ['datasetVersion', 'profileIndex'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Product: {
               columns: {
                 readonly brand: {
@@ -1581,6 +1754,52 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly RateLimit: {
+              columns: {
+                readonly attempts: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly keyHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly policy: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly rateLimitId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly windowStart: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['rateLimitId'] };
+              uniques: readonly [{ readonly columns: readonly ['keyHash', 'policy'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly Session: {
               columns: {
                 readonly createdAt: {
@@ -1608,6 +1827,11 @@ type ContractBase = Omit<
                     readonly expression: 'autoincrement()';
                   };
                 };
+                readonly tokenHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly userId: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -1615,7 +1839,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['sessionId'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
               indexes: readonly [
                 {
                   readonly name: 'Session_locationId_idx_7aae3038';
@@ -1653,6 +1877,97 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'UserLocation';
                     readonly columns: readonly ['locationId'];
+                  };
+                },
+              ];
+            };
+            readonly SimulatedOffer: {
+              columns: {
+                readonly available: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                };
+                readonly couponCents: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly couponCode: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly productId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly profileId: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly regularCents: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly saleCents: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly validFrom: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly validUntil: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['profileId', 'productId'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'SimulatedOffer_productId_idx_5858600a';
+                  readonly prefix: 'SimulatedOffer_productId_idx';
+                  readonly columns: readonly ['productId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'SimulatedOffer_profileId_idx_d9cdfcaf';
+                  readonly prefix: 'SimulatedOffer_profileId_idx';
+                  readonly columns: readonly ['profileId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SimulatedOffer';
+                    readonly columns: readonly ['profileId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PricingProfile';
+                    readonly columns: readonly ['profileId'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SimulatedOffer';
+                    readonly columns: readonly ['productId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Product';
+                    readonly columns: readonly ['productId'];
                   };
                 },
               ];
@@ -1790,6 +2105,11 @@ type ContractBase = Omit<
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                };
+                readonly passwordHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
                 readonly supabaseAuthId: {
                   readonly nativeType: 'text';
@@ -1954,12 +2274,21 @@ type ContractBase = Omit<
       readonly model: 'GroceryListItem';
     };
     readonly Price: { readonly namespace: 'public' & NamespaceId; readonly model: 'Price' };
+    readonly PricingProfile: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PricingProfile';
+    };
     readonly Product: { readonly namespace: 'public' & NamespaceId; readonly model: 'Product' };
     readonly ProductMatch: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProductMatch';
     };
+    readonly RateLimit: { readonly namespace: 'public' & NamespaceId; readonly model: 'RateLimit' };
     readonly Session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
+    readonly SimulatedOffer: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SimulatedOffer';
+    };
     readonly Store: { readonly namespace: 'public' & NamespaceId; readonly model: 'Store' };
     readonly StoreLocation: {
       readonly namespace: 'public' & NamespaceId;
@@ -2457,6 +2786,49 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly PricingProfile: {
+            readonly fields: {
+              readonly datasetVersion: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly profileId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly profileIndex: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly offers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SimulatedOffer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['profileId'];
+                  readonly targetFields: readonly ['profileId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PricingProfile';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly datasetVersion: { readonly column: 'datasetVersion' };
+                readonly label: { readonly column: 'label' };
+                readonly profileId: { readonly column: 'profileId' };
+                readonly profileIndex: { readonly column: 'profileIndex' };
+              };
+            };
+          };
           readonly Product: {
             readonly fields: {
               readonly brand: {
@@ -2544,6 +2916,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['productId'];
                 };
               };
+              readonly simulatedOffers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SimulatedOffer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['productId'];
+                  readonly targetFields: readonly ['productId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Product';
@@ -2612,6 +2995,53 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly RateLimit: {
+            readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly keyHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly policy: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rateLimitId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly windowStart: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'RateLimit';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly keyHash: { readonly column: 'keyHash' };
+                readonly policy: { readonly column: 'policy' };
+                readonly rateLimitId: { readonly column: 'rateLimitId' };
+                readonly windowStart: { readonly column: 'windowStart' };
+              };
+            };
+          };
           readonly Session: {
             readonly fields: {
               readonly createdAt: {
@@ -2635,6 +3065,10 @@ type ContractBase = Omit<
               readonly sessionId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly tokenHash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly userId: {
                 readonly nullable: true;
@@ -2672,7 +3106,95 @@ type ContractBase = Omit<
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly locationId: { readonly column: 'locationId' };
                 readonly sessionId: { readonly column: 'sessionId' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly SimulatedOffer: {
+            readonly fields: {
+              readonly available: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly couponCents: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly couponCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly productId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly profileId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly regularCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly saleCents: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly validFrom: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly validUntil: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly product: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Product';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['productId'];
+                  readonly targetFields: readonly ['productId'];
+                };
+              };
+              readonly profile: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PricingProfile';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['profileId'];
+                  readonly targetFields: readonly ['profileId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'SimulatedOffer';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly available: { readonly column: 'available' };
+                readonly couponCents: { readonly column: 'couponCents' };
+                readonly couponCode: { readonly column: 'couponCode' };
+                readonly productId: { readonly column: 'productId' };
+                readonly profileId: { readonly column: 'profileId' };
+                readonly regularCents: { readonly column: 'regularCents' };
+                readonly saleCents: { readonly column: 'saleCents' };
+                readonly validFrom: { readonly column: 'validFrom' };
+                readonly validUntil: { readonly column: 'validUntil' };
               };
             };
           };
@@ -2847,6 +3369,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly passwordHash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly supabaseAuthId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2937,6 +3463,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
+                readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly supabaseAuthId: { readonly column: 'supabaseAuthId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
