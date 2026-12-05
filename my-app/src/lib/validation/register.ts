@@ -1,10 +1,10 @@
-
 import { z } from "zod";
 
 export const registerSchema = z.object({
   email: z
-    .email()
-    .max(254)
+    .string()
+    .trim()
+    .pipe(z.email().max(254))
     .transform((email) => email.toLowerCase()),
 
   password: z

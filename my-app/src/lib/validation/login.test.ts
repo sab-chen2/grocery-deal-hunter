@@ -50,4 +50,27 @@ describe("loginSchema", () => {
 
     expect(result.success).toBe(true);
   });
+
+  it("rejects passwords longer than 128 characters", () => {
+    const result = loginSchema.safeParse({
+      email: "user@example.com",
+      password: "x".repeat(129),
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("trims email whitespace without modifying passwords", () => {
+    const result = loginSchema.safeParse({
+      email: " USER@EXAMPLE.COM ",
+      password: " password ",
+    });
+
+    expect(result.success).toBe(true);
+
+    if (result.success) {
+      expect(result.data.email).toBe("user@example.com");
+      expect(result.data.password).toBe(" password ");
+    }
+});
 });
