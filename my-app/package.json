@@ -1,3 +1,4 @@
+
 {
   "name": "my-app",
   "type": "module",
@@ -9,29 +10,36 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "npm run test:frontend && npm run test:auth",
+    "test:frontend": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:auth": "vitest run",
     "contract:emit": "prisma contract emit",
     "db:seed:demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.1.3",
     "@prisma/orm-postgres": "^8.0.0-rc.12",
+    "argon2": "^0.45.2",
     "dotenv": "^18.0.4",
     "next": "16.3.6",
+    "postgres": "^4.1.0",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@prisma/cli-engine": "^0.6.1",
     "@tailwindcss/postcss": "^4",
     "@types/google.maps": "^3.66.9",
-    "@types/node": "^20",
+    "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "prisma": "^8.0.0-rc.17",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.0.2"
   }
 }
