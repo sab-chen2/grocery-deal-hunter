@@ -57,8 +57,8 @@ GroceryHunter helps users minimize grocery expenses by comparing prices and gene
 - From `my-app`, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` for implementation missions. On PowerShell, use `npm.cmd` if script execution policy blocks `npm`.
 - `typecheck` generates Next.js route types before running TypeScript; do not rely on a previous local build or committed `.next` output.
 - Keep relevant regression tests executable. Do not skip tests, broaden generated-file lint exclusions, or weaken application rules to obtain a passing result.
-- CI is `.github/workflows/ci.yml` at the repository root. It verifies pushes and pull requests without deployment, database services, migrations, production secrets, or real grocery APIs.
-- Do not add live service calls to baseline tests. If a future mission requires integration checks, document their separate setup and authorization.
+- CI is `.github/workflows/ci.yml` at the repository root. It verifies pushes and pull requests with a disposable PostgreSQL service, migrations and test-only environment values; no deployment, production secrets or real grocery APIs.
+- Keep `npm run test:frontend` independent of live databases and grocery providers. `npm run test:auth` includes database integration tests and requires a migrated, isolated test database plus test-only RATE_LIMIT_SECRET and APP_ORIGIN. Never run it against the configured application, shared or production database. Document any additional live-service verification separately.
 - Record exact checks and failures. Distinguish local verification from a hosted GitHub run; report network-dependent build failures (including existing Google Fonts downloads) rather than claiming success.
 - Preserve unrelated working-tree changes. Documentation-only missions may use focused documentation checks and explain why runtime checks were not repeated.
 
@@ -74,3 +74,21 @@ Report the following after each mission:
 - Suggested Git commit message.
 
 Do not mark a mission as completed if its acceptance criteria have not been verified.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

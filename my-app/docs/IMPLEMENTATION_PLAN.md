@@ -15,6 +15,12 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Branch integration checkpoint - 2026-12-05
+
+Local frontend/develop conflict resolution combines origin/develop 1ceb129 with frontend 412911a. Stores API preserves parameterless database catalog and ZIP/radius Geoapify contracts; header combines applied-location links and auth navigation. Lazy db.orm compatibility and regenerated combined auth/pricing contract plus two additive bridge migrations preserve both branches. Historical migrations unchanged; no existing app database/environment migrated or modified.
+
+Verification: npm ci, typecheck and production build pass (fonts required network retry); lint has no errors and one inherited warning. Full npm test passed in a fresh disposable database: 78 frontend tests plus 77 auth/API tests. Both schema-head upgrade paths preserved sentinel data in new disposable databases, then cleanup removed them. Migration artifact/graph check passed. Browser acceptance for existing missions remains pending; no new product mission, push or PR included. See HANDOFF and README for isolated test requirements and existing database rollout boundary.
+
 ## Mission 0 — Codebase Audit
 
 Status: COMPLETED

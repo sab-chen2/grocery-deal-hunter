@@ -2,55 +2,51 @@
 
 ## Current state
 
-- Latest request: Mission 3 review replaced with a compact shopping plan summary. Implementation and automated verification finished; browser acceptance remains pending.
-- Missions 2 and 3 remain IN PROGRESS for outstanding visual/keyboard/navigation acceptance. Mission 1 retains earlier browser checklist items; Missions 1.1/1.2 COMPLETED. Mission 4 NOT STARTED.
-- No commit, staging, push, merge, backend/API/schema/provider, migration or seed operation this session.
+- Local integration of origin/develop (1ceb129) into frontend (previous HEAD 412911a) resolved and verified before any push/PR. This handoff is included in the local merge commit; inspect git log -1 for its hash.
+- User asked for local conflict resolution first. No push, pull request, deployment or new product mission performed.
+- Missions 2/3 remain implementation-finished but acceptance IN PROGRESS; prior browser/keyboard/navigation gaps remain. Mission 1 has earlier browser gaps; Missions 1.1/1.2 COMPLETED. Mission 4 NOT STARTED.
 
-## Latest changes and decisions
+## Merge resolutions and retained behavior
 
-- shopping-strategies.tsx now summarizes selected strategy, physical store names/concise addresses, prominent estimated total, product coverage, unique store-stop count, distance for a single stop and number of assigned products requiring coupons (not package quantity).
-- Removed visible dataset version and repeated ZIP/radius/coupon preferences. Removed duplicate per-store product/quantity/price/coupon breakdown and subtotals from the default review; existing detailed comparison results are retained.
-- Summary savings appear only for a complete plan with positive savings against a valid comparable complete One Store baseline. Zero, negative and unknown savings are omitted from this summary; existing comparison-result messages are unchanged.
-- Incomplete plans retain explicit total-unavailable/partial-subtotal and missing-product/quantity warnings; no selected One Store exists without complete baskets. Use This Plan remains prominent, full-width and disabled for incomplete plans or unapplied location changes.
-- Retained cream/dark-green design with responsive wrapping, concise physical store list, large total and simulation/tax/travel disclaimer. No new interaction/modal/checklist.
-- UI still passes the entire original draft and applied context to confirmShoppingPlan. All assignments, physical IDs, quantities, unit/line cents, coupon/code/expiry, full source addresses, totals/baseline/savings, dataset/input key and timestamp persist unchanged for Mission 4. Pricing engine, ShoppingPlan v1, validation, persistence and invalidation modules were not edited.
-- Modified runtime/UI files: app/components/shopping-strategies.tsx and app/globals.css (removed unused detailed plan-line styles). Updated tests/shopping-plan.test.mjs and affected IMPLEMENTATION_PLAN, SYSTEM_DESIGN, USER_WORKFLOW and HANDOFF docs.
+- Four explicit conflicts: app/api/stores/route.ts, app/layout.tsx and generated src/prisma/contract.json / contract.d.ts.
+- GET /api/stores preserves both branches: no query parameters return develop's database catalog (storeId/name/websiteUrl); ZIP/radius parameters use validated Geoapify discovery. Catalog errors are sanitized; both modes use no-store. The UI still requests /api/pricing for combined background discovery and simulated prices, without duplicate store calls.
+- Root header retains LocationLink for home/list, eager logo and Saved link, and integrates develop AuthNavigation for session/login/logout.
+- src/prisma/db.ts keeps existing lazy createDatabase/getDatabase and exposes lazy db.orm compatibility for auth/health imports. One shared client, no eager connection on module import.
+- Auth/session/CSRF/rate-limiting code, tests and Next.js 16.5/security dependency updates from develop retained. Guest lists, preferences, simulated pricing, comparison grid, complete-store radio selection and compact plan summary retained. No new feature mission or pricing engine.
+- Combined contract source includes auth fields, RateLimit, PricingProfile and SimulatedOffer. Generated artifacts emitted through Prisma, not hand-edited. Combined hash: 98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3.
+- Generated additive bridges: migrations/app/20261205T1714_merge_pricing_with_auth (4fe9b854... -> combined) and 20261205T1714_merge_auth_with_pricing (83f1876d... -> combined). Original migration history unchanged; both existing branch schemas can converge without dropping data.
+- Added app/api/stores/route.test.ts for catalog success/failure/discovery validation and tests/merge-integration.test.mjs for location-preserving auth-aware header. Frontend invalid-request test now reserves the parameterless route for catalog mode.
+- README/SYSTEM_DESIGN and AGENTS verification guidance reconciled with isolated PostgreSQL CI and separate frontend/auth suites. Installed Next 16.5 package lacks the previously referenced dist/docs; reviewed local route/link docs before replacement and matched official Next documentation for fallback.
 
-## Verification
+## Verified results
 
-- PASS npm.cmd test: 77 tests, zero failures/skips/TODOs (18 plan tests plus seven comparison-grid tests and existing regressions).
-- New summary tests verify strategy/stores/concise address, prominent totals, coverage/stops/single-stop distance, coupon products versus quantities, hidden dataset/preferences/product breakdown, positive-only supported savings, incomplete warnings and disabled confirmation. Full saved assignments/coupon details/quantities/prices/context remain equal to existing review data and round-trip through readConfirmedPlan.
-- PASS npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build (all 12 generated pages); git diff --check. No font-network retry this session. Existing parent-lockfile warning remains; hosted CI not observed.
-- Tests use existing TypeScript hook/event-handler harness and mocked browser storage/events, not a real DOM/viewport/keyboard session. No new browser visual/focus/navigation success claimed; latest browser host inventory was unavailable and prior native Chrome access stopped on URL-confidence policy.
-- Existing isolated PostgreSQL migration/seed/idempotence/constraints and live pricing/discovery evidence reused; no fresh database, migration, seed or live service verification repeated.
+- npm.cmd ci: PASS with merged committed lockfile. Initial restricted attempt stalled on registry access; approved retry hit a Windows dev-server native-module lock, then succeeded after stopping only this workspace's Next processes. Existing Prisma peer/deprecation warnings and 25 inherited audit findings (10 moderate, 15 high) remain; no unrelated dependency upgrades/audit fixes performed.
+- npm.cmd run lint: PASS, zero errors, one inherited unused _request warning in src/lib/rate-limit/client-identifier.ts.
+- npm.cmd run typecheck: PASS.
+- npm.cmd test: PASS against a fresh disposable localhost test DB: 78 Node frontend tests plus 77 Vitest auth/API tests across 19 files; no skipped tests. Database integration was not run against the application database.
+- Both original schema heads migrated independently in NEW disposable localhost databases to the combined contract. Product sentinel survived both; pricing offer/user password sentinel survived their respective paths; all auth/pricing tables present and migration status passed. Both disposable databases removed afterward. Existing database and .env/.env.local files untouched.
+- Prisma contract emit and migration check: PASS. git diff --check: PASS; no unresolved conflict markers after resolution/staging.
+- npm.cmd run build: PASS on network-enabled retry for existing Google Fonts; Next 16.5 generated all 16 pages/routes. Initial sandbox font download failed. Existing parent-lockfile warning remains. No hosted CI run observed.
+- No new real-provider or browser UI verification performed. Earlier UI acceptance gaps remain, including native focus/navigation/mobile checks.
 
-## Retained features and contract
+## Environment and operational requirements
 
-- One Store: highest-ranked complete default or restored confirmed alternative; card radio selection and basket expansion independent; additional ranked cards reveal in place. No dropdown or standalone discovered-store directory. Incomplete baskets show separate coverage/partial subtotals and never silently select.
-- Split & Save: existing cheapest eligible assignment/cents/coupon logic; price ties reuse physical stores where possible, then distance/ID. Stops use unique physical IDs, not names. Greedy heuristic only, no globally optimal routing/minimum-stop claim.
-- ShoppingPlan v1: current applied ZIP/radius/coupon/dataset/items and stable input key, strategy, physical assignments, all price/coupon/expiry/quantity/address details, totals/missing products/coverage/stops and confirmation time. Cached prices are simulated estimates, not authoritative prices. Mission 4 must consume readConfirmedPlan with CURRENT applied inputs/dataset; never raw JSON or unknown dataset.
-- Actual applied input changes invalidate confirmation even away from comparison/cross-tab or when later reverted; unconfirmed drafts, no-op writes and reordered items retain it. Unknown dataset exposes no confirmed plan; storage failures show session-only feedback.
-- Individual comparison grid (committed 03d8b91): Compare Individual Prices, full-width 3/2/1 container-query columns, local licensed WebP illustrations/placeholder, top-three eligible offers, native dialog with ten-per-page eligible/unavailable views and detailed addresses/coupons. OpenMoji sources/license attribution retained; actual product packaging/cuts are not depicted.
-- Existing combined /api/pricing background discovery/profile assignment, /api/stores, geographic filtering, loading/error/retry/empty/provider-limit states, Geoapify/OpenStreetMap attribution and simulated pricing disclosures remain intact.
+- Run from my-app using Node 26.4.0 and npm with the committed lockfile (npm.cmd on PowerShell).
+- npm test now runs test:frontend (offline) then test:auth (Vitest, including real PostgreSQL). Auth integration requires a dedicated migrated test database, test-only RATE_LIMIT_SECRET and APP_ORIGIN. Never use the configured app/shared/production DB for tests. CI creates its own PostgreSQL service and applies migrations before tests.
+- The existing app DB has NOT been upgraded. Authentication/schema rollout there requires separate target approval; inspect migration preview/status first. Existing environment files preserved. Configure server-only geoapify_api, DATABASE_URL, RATE_LIMIT_SECRET and APP_ORIGIN as appropriate without printing/committing secrets.
+- Development server was stopped only to release native dependency locks and is restarted after local merge closeout. Existing database may lack newly integrated auth columns/tables; no live-auth acceptance claimed until an approved migration/setup.
+- Temporary verification script in OS temp creates new random-name local databases only, redacts connection details, runs migrations/tests and drops only its own freshly created databases; not committed.
+- Approved product model remains real locations plus simulated PostgreSQL prices/discounts/availability. Real prices are post-MVP; broader plan/ROADMAP reconciliation remains pending. Mission 4 must consume readConfirmedPlan with current inputs/dataset; no checklist yet.
 
-## Environment and limits
+## Git and preserved local work
 
-- App my-app; Node 26.4.0; committed npm lockfile; npm.cmd on PowerShell. Ignored .env.local selects isolated pricing DB; .env provides server-only Geoapify key. Never print/commit secrets.
-- Migration 20261201T0203_simulated_pricing already applied only to isolated DB. Shared/production operations need separate approval. DB verification creates another database; do not rerun just to reconfirm.
-- Approved hybrid MVP uses real locations and PostgreSQL-backed simulated prices/availability. Discovery has caps/source limits and straight-line distances. Real grocery prices are post-MVP; broader implementation-plan/ROADMAP reconciliation remains pending from earlier request.
-- No Mission 4 checklist, travel routing, real-price integration or server-authoritative calculation work started.
-
-## Git snapshot
-
-- Branch frontend; HEAD 03d8b91 (ui: redesign individual price comparison as a product grid), four commits ahead of locally recorded origin/frontend. Prior Mission 3 commit d357f51. No remote refresh.
-- Pre-existing modified AGENTS.md preserved without edits.
-- Current pending files: app/components/shopping-strategies.tsx, app/globals.css, tests/shopping-plan.test.mjs, docs/HANDOFF.md, IMPLEMENTATION_PLAN.md, SYSTEM_DESIGN.md and USER_WORKFLOW.md. No new files, staging or commit this session.
+- Local branch frontend now includes origin/develop at 1ceb129 after the merge commit. GitHub frontend remains at 412911a until a separately authorized push. No PR opened.
+- User's AGENTS.md Session Handoff Protocol edit was stashed separately before merging; restored after merge commit and retained as an uncommitted change. New develop agent guidance and corrected integration verification rules are included in the merge.
+- Before completion verify git status shows only that user edit, git ls-files -u is empty, and git merge-base --is-ancestor origin/develop HEAD succeeds. Do not force-push or drop user edits.
 
 ## Exact next actions
 
-1. Review compact summary diff and automated verification. Check hidden full plan details stay intact for Mission 4; do not reintroduce duplicate default product breakdown or visible dataset/preferences.
-2. When browser access works, run npm.cmd run dev against existing isolated DB. Check summary at desktop/mobile widths, selected stores/addresses, totals, coupon-product count, positive-only savings and prominent confirmation. Verify incomplete warnings and disabled action.
-3. Complete outstanding radio/expansion/dialog keyboard/focus, grid/image and actual navigation/refresh/persistence acceptance for Missions 1/2/3; record observed/user-reported evidence before marking complete.
-4. Keep broader hybrid-MVP documentation reconciliation visible. Do not commit/push or begin Mission 4 without instruction.
-
-Suggested commit: ui: condense shopping plan review into a compact summary
+1. Review the local merge commit and resolution diff. Push frontend/open PR targeting develop only when requested; refresh develop first if newer commits arrive.
+2. For existing application DB rollout, obtain target approval before applying the bridge migration; never automatically migrate/seed shared or production databases. Verify auth configuration/session behavior after approved setup.
+3. Complete outstanding Mission 1/2/3 browser acceptance (grid/dialog, native radio/details, summary/confirmation, actual refresh/navigation persistence) before marking complete.
+4. Preserve user's uncommitted AGENTS.md protocol edit. Do not start Mission 4 without instruction.

@@ -10,3 +10,6 @@ export function getDatabase() {
   if (!url) throw new Error('Database pricing is not configured.');
   return database ??= createDatabase(url);
 }
+
+// Keep develop's auth/health imports compatible while constructing the shared client lazily.
+export const db = { get orm() { return getDatabase().orm; } };

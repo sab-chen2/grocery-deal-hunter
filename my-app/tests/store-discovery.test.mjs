@@ -32,7 +32,7 @@ test('radius filtering is inclusive, deduplicates stable IDs, and sorts by dista
 
 test('store API validates inputs before accessing credentials or provider', async t => {
   t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected network request'); });
-  for (const query of ['', '?zip=bad&radius=1', '?zip=11201&radius=2', '?zip=11201&radius=01', '?zip=11201&radius=1&radius=5', '?zip=11201&zip=10001&radius=1']) {
+  for (const query of ['?zip=bad&radius=1', '?radius=1', '?zip=11201&radius=2', '?zip=11201&radius=01', '?zip=11201&radius=1&radius=5', '?zip=11201&zip=10001&radius=1']) {
     assert.equal((await GET(request(query))).status, 400);
   }
 });

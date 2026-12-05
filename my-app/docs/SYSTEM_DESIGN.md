@@ -1,5 +1,14 @@
 # GroceryHunter — System Design
 
+## Local develop merge - 2026-12-05
+
+Merged develop authentication/security/Next.js 16.5 dependencies with frontend discovery/simulated-pricing/plan UI. Root layout combines LocationLink/eager logo with AuthNavigation. src/prisma/db.ts retains lazy getDatabase/createDatabase and supplies a lazy db.orm compatibility export for develop's auth/health callers. GET /api/stores preserves both contracts: no parameters returns database catalog fields; ZIP/radius requests use Geoapify, validated before provider access. New regression tests cover the navigation composition and catalog success/sanitized failure/discovery validation.
+
+Combined contract source preserves both feature branches' models. Contract artifacts were regenerated with Prisma, not manually reconciled. Hash 98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3 is reached through two generated additive bridges: auth/rate-limit head 4fe9b854... -> combined adds simulated pricing; pricing head 83f1876d... -> combined adds auth fields/rate limiting. Historical migrations are untouched. Both paths were applied only to new disposable localhost databases with Product plus offer/user sentinel preservation verified, then cleaned up. Existing database/environment files remain unchanged. Application auth requires an approved migration/configuration before use on existing targets.
+
+CI now uses isolated PostgreSQL/migrations and npm test combines offline frontend with auth unit/integration suites. Full merged result: 78 Node frontend tests plus 77 Vitest auth/API tests across 19 files passed, no skipped tests. Typecheck passed; lint has no errors and one inherited unused-parameter warning in rate-limit/client-identifier.ts. Production build required network-enabled retry for existing fonts. Browser feature acceptance for earlier missions remains pending; no new mission begun.
+
+
 ## Store-directory UI simplification - 2026-12-04
 
 Removed the standalone grocery-store directory and its scroll/layout styles. Existing StoreExplorer loading/error/retry, empty-location and capped/omitted-result notices now accompany the catalog/comparison results directly. Attribution is a compact Geoapify/OpenStreetMap paragraph below results; simulation disclaimers remain visible. Store identities/addresses/distances remain in One Store, Split & Save, individual comparisons and plan review only. StoreExplorer still makes the same combined /api/pricing request with applied ZIP/radius; server discovery, /api/stores, geographic filtering, PostgreSQL pricing profiles and assignment logic are unchanged. No extra request, replacement store list, schema or dependency introduced.
