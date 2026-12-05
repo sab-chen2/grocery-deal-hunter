@@ -40,6 +40,39 @@ GroceryHunter helps users minimize grocery expenses by comparing prices and gene
 - Keep implementation plans and completion reports concise.
 - Prioritize correctness over token savings when additional investigation is necessary.
 
+## Session Handoff Protocol
+
+At the end of a development session, create or update docs/HANDOFF.md.
+
+The handoff must include:
+
+- Current mission and completion status.
+- Changes implemented during the session.
+- Important architectural decisions.
+- Latest verification results.
+- Unresolved bugs, blockers, and limitations.
+- Environment or migration requirements.
+- Current Git branch and working-tree status.
+- Exact next actions.
+
+Keep the handoff concise and factual. Prefer fewer than 150 lines.
+
+Replace outdated information rather than accumulating a chronological session history.
+
+Do not duplicate detailed architecture or implementation requirements already documented elsewhere.
+
+Never include credentials, API keys, database connection strings, or other secrets.
+
+At the beginning of a new session:
+
+1. Read AGENTS.md.
+2. Read docs/HANDOFF.md.
+3. Verify the actual repository state.
+4. Read the relevant mission section in IMPLEMENTATION_PLAN.md.
+5. Load additional context only when necessary.
+
+Do not treat handoff claims as verified if they conflict with the current repository state.
+
 ## Mission Execution Process
 
 1. Inspect relevant files.
