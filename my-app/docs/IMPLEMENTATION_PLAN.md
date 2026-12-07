@@ -15,6 +15,25 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Auth Mission 2.1 — Azure Email Service Integration
+
+Status: IN PROGRESS — implementation/offline verification complete; approved real delivery and full database-suite verification pending.
+
+- Server-only Azure SDK email helper with recipient, subject, text and HTML.
+- Runtime validation, missing-configuration errors, sanitized provider failures,
+  bounded operation and explicit successful-status handling.
+- Development CLI loads `.env.local`, requires explicit recipient and interactive
+  approval; no public endpoint. Azure is mocked in automated service tests.
+- Both Azure environment variables are present locally; values were not printed.
+  `.env.local` is ignored/untracked; example placeholders remain empty.
+- No signup/login changes, tokens, schema changes, migrations, grocery changes,
+  commits, pushes or merges. Do not begin the next mission.
+- Verification and exact next steps: see `HANDOFF.md`.
+- Local checks: lint (one existing warning), typecheck and build passed; 84 frontend
+  tests and 74 Vitest tests passed. Twenty existing database tests failed against
+  a deliberately blocked test URL; no migration or application database use.
+  The final targeted Azure suite passed all 15 tests. No real email sent.
+
 ## Mission 0 — Codebase Audit
 
 Status: COMPLETED

@@ -1,103 +1,153 @@
-# Development Handoff
+﻿# Development Handoff
 
-## 1. Current Project State
+## Current mission and status
 
-GroceryHunter is a grocery price comparison application using real grocery store locations and database-backed simulated pricing.
+Auth Mission 2.1.1 — Live Azure Email Verification (2026-12-06).
+IN PROGRESS: one explicitly approved agent-run diagnostic CLI attempt returned HTTP 404
+with exact Azure DomainNotLinked code during starting send. No automatic send retry.
+Earlier signed status probes returned HTTP 504; these did not explain the send failure.
+User reports a separate Azure-side test delivered; app sender acceptance/delivery remain
+unverified. Await connecting the sender domain to the configured resource and isolated
+DB approval. User requested a local commit of current work; do not begin Mission 2.2,
+push or merge.
 
-Current milestone: Mission 1.2 completed.
+## Email implementation
 
-Next milestone: Mission 2 — Individual Product Price Comparison.
+- @azure/communication-email 1.1.0; server-only src/lib/email/send-email.ts.
+- Input: recipient, subject, plainText and html, with runtime validation and lazy
+  configuration. A shared 60-second abort signal bounds submission and polling.
+  Only Succeeded resolves. No signup/login/session, token or grocery behavior changes.
+- Improved failures to include a validated HTTP status (100–599), a fixed timeout
+  label, and fixed stage (client setup / starting send / polling send status).
+  Exact DomainNotLinked code maps to a fixed domain-link explanation; arbitrary
+  codes are suppressed. SDK beginSend can perform initial polling, so the starting
+  stage does not establish that Azure never accepted a send. Raw messages, causes,
+  responses, credentials and content are suppressed. Invalid statuses are suppressed.
+- 27 SDK-mocked tests cover success, missing config, invalid inputs, provider failures,
+  unsuccessful statuses, safe HTTP/stage diagnostics, domain-link hint and timeout.
+- Four CLI guard tests cover production, absent/invalid recipient and noninteractive
+  sending. No public email test endpoint. Automated tests do not send real emails.
+- Exact command from my-app, after approval for a new real send:
+  npm.cmd run email:test -- --to recipient@example.com
+- CLI uses Next development environment precedence, preserving shell overrides and
+  loading .env.local. Requires explicit recipient and interactive SEND confirmation.
+  Subject is GroceryHunter Azure email test, with fixed development-test text/HTML.
+- User explicitly approved one diagnostic email to the previously supplied recipient.
+  Ran npm email:test in a network-enabled interactive terminal and entered SEND once.
+  Exit 1: Email submission failed (HTTP 404) during starting send; delivery may be unknown.
+  Fixed safe hint: Sender domain is not linked to this Communication Services resource.
+  The hint is emitted ONLY for exact DomainNotLinked; root provider rejection is confirmed.
+  User reports a separate successful Azure-side test reached their account. This does
+  not establish CLI delivery. Its From address exactly matches local config; the Azure
+  resource used for that successful test is not confirmed. Renew approval before
+  any agent-run send. Never blindly retry an operation with unknown delivery.
 
-## 2. Completed Work
+## Environment and read-only Azure diagnostics
 
-- Mission 0: Codebase audit.
-- Mission 0.1: Baseline maintenance.
-- Mission 0.2: CI pipeline implementation.
-- Mission 1: Grocery list builder.
-- Mission 1.1: Real grocery store discovery using Geoapify.
-- Mission 1.2: PostgreSQL-backed simulated pricing using Prisma.
+- Both Azure variables are present/nonblank; sender has email form and an Azure-managed
+  domain suffix. Values were not printed. .env.local remains ignored and untracked.
+- User supplied the successful Azure test's From address; exact comparison with the
+  currently loaded AZURE_EMAIL_SENDER matched (including case and whitespace).
+- Initial .env.local connection string began with a bare HTTPS endpoint, missing
+  endpoint=. Added ONLY that prefix; verified endpoint, key and all other parsed
+  environment values were preserved. SDK construction now succeeds.
+- Endpoint is HTTPS, root path, default port, no query/fragment; expected groceryServices
+  resource-name prefix and regional communication.azure.com host. This validates format,
+  not correspondence with the live portal resource. Azure verbose logging is unset.
+- Read-only network checks outside the sandbox: DNS resolves IPv4/IPv6; TCP 443 connects
+  on both; TLS certificate verifies. Anonymous HEAD to the endpoint returns HTTP 404.
+- Signed GET for a random nonexistent email operation reached the HTTP transport and
+  returned HTTP 504 with API 2025-09-01. Earlier 15-second attempt aborted before a
+  response; a 45-second probe received 504. Stable API 2023-03-31 also returned 504.
+  A fresh default-version probe after the user's CLI 404 still returned 504.
+  These probes made no email POST. The later approved CLI attempt is recorded above.
+  No proxy environment setting or request proxy was found.
+- This proves endpoint reachability and a gateway failure for the diagnostic request,
+  not successful authentication, sender authorization or the cause of the user's sends.
+  No production API-version override was added. Sandbox-only transport failures were
+  not treated as Azure responses; network-enabled checks established the 504 result.
+- Asked user to check groceryServices > Email > Domains for a connected groceryEmail
+  domain, and compare the Keys endpoint with local configuration without sharing secrets.
+  User subsequently reported successful Azure-side delivery; From address matches local.
+  Approved CLI now confirms DomainNotLinked for the configured resource. Plugin search
+  found no suitable Azure Communication Services management integration; no management
+  access is available to inspect/connect the domain automatically.
+- References: Microsoft Email Get Send Result REST API (2025-09-01 and 2023-03-31),
+  and Connect a verified email domain to send email. Connect via groceryServices >
+  Email > Domains > Connect domain; choose groceryEmail and its verified managed domain.
+  Both resources must have the same data geography. If already linked, verify the exact
+  resource used by the successful portal test and copy its full connection string locally.
 
-## 3. Current Architecture
+## Database investigation and approval boundary
 
-- Next.js frontend and server-side API layer.
-- PostgreSQL database with Prisma ORM.
-- Geoapify for real grocery store discovery.
-- ZIP-based geocoding and 1, 5, and 10-mile radius filtering.
-- Deterministic simulated pricing profile assignment.
-- GitHub Actions for continuous integration.
+- All 20 pre-existing failures resulted from the intentionally blocked localhost URL.
+  Four explicitly show ECONNREFUSED 127.0.0.1:1; sixteen wrap it in Prisma's
+  CONTRACT.MARKER_READ_FAILED. A direct runtime probe traced the nested connection cause,
+  corroborating the original full error chains. Actual DB functionality remains unverified.
+- Local PostgreSQL 18.3 is reachable. Read-only catalog queries excluded both configured
+  application databases. An older Mission 1.2 verification database was not assumed safe
+  and received no test writes. Docker is unavailable.
+- Proposed fresh isolated DB grocery_auth_m211_20261206: confirmed absent; local role can
+  create databases. Requested approval to create it, apply only committed migrations
+  there, and run auth tests with child-process URL override. No approval received.
+- No database created, reset, migrated or seeded; no schema source or migration changes.
+  Keep .env/.env.local unchanged for test setup and never test against app/shared DBs.
 
-## 4. Latest Implementation
+## Read-only npm audit (previous results reused; no dependency changes)
 
-Mission 1.2 introduced:
+| Scope | Critical | High | Moderate | Low/info | Total |
+|---|---:|---:|---:|---:|---:|
+| Full current tree | 0 | 15 | 10 | 0 | 25 |
+| Production only (omit=dev) | 0 | 0 | 0 | 0 | 0 |
+| Pre-Azure manifests at a6c62e8 | 0 | 15 | 10 | 0 | 25 |
 
-- PricingProfile and SimulatedOffer database models.
-- Integer-cent monetary representation.
-- 20 versioned pricing profiles.
-- 285 simulated offers.
-- 15 seeded catalog products.
-- Deterministic store-to-profile assignment without database writes.
-- Database-backed pricing retrieval through /api/pricing.
-- Explicit simulated pricing labels.
+Counts are affected-package findings, including inherited vulnerabilities, not unique CVEs.
+All findings are development-only by lockfile flags and production audit; build/dev exposure
+still matters. Direct: prisma 8.0.0-rc.17 (high). Transitive: 24 (14 high, 10 moderate).
 
-Real store identities remain independent of simulated pricing.
+- High transitive: @chevrotain/cst-dts-gen, @chevrotain/gast, @hono/node-server,
+  @mrleebo/prisma-ast, @prisma/composer, @prisma/composer-cli, @prisma/dev, alchemy,
+  chevrotain, hono, lodash, tar, undici, ws.
+- Moderate transitive: @typescript-eslint/eslint-plugin, @typescript-eslint/parser,
+  @typescript-eslint/type-utils, @typescript-eslint/typescript-estree,
+  @typescript-eslint/utils, typescript-eslint, fast-xml-parser, glob, minimatch, valibot.
+- Original manifests audited in a temporary directory without installation: identical
+  flagged names/advisory sources. None of 15 Azure-added packages flagged; existing
+  locked versions unchanged. Azure introduced no new known findings in that snapshot.
+- Recommend compatible Prisma toolchain and ESLint parent updates in a separate task,
+  followed by audit, lint, types, tests, build and isolated contract/migration checks.
+  Do not blindly accept npm's Prisma 7.10.1 suggestion for this Prisma 8 RC architecture;
+  do not force transitive major overrides. No audit fix or upgrade was performed.
+- Example advisories: GHSA-37g9-w4hg-h9qr (ws), GHSA-wc8c-qw6v-h7f6 (Hono adapter),
+  GHSA-2m5v-pch6-74hx (undici), all at https://github.com/advisories/<identifier>.
 
-## 5. Verification Status
+## Latest local verification after safe diagnostics change
 
-| Check | Result |
-|---|---|
-| Automated tests | 52 passed |
-| ESLint | Passed |
-| TypeScript | Passed |
-| Production build | Passed |
-| Migration checks | Passed |
-| Database constraints | Passed |
-| Seed idempotency | Passed |
-| Live store and pricing integration | Passed |
-| Browser interaction after Mission 1.2 | Pending |
+- Node 26.4.0. Lint passed: one existing unused _request warning in
+  src/lib/rate-limit/client-identifier.ts; zero errors. Typecheck passed.
+- Last full npm test (before final stage-only diagnostics): 84 frontend passed.
+  Vitest: 83 passed (including the then-24 mocked email tests),
+  20 failed across eight existing database files against deliberately blocked port 1.
+  Fixture-only DATABASE_URL, RATE_LIMIT_SECRET and APP_ORIGIN overrides protected app DBs.
+  Full passing database suite is not claimed. No tests skipped or weakened.
+- Final focused email run: all 27 mocked tests passed after adding stages and the
+  exact-code domain hint. Unchanged frontend/blocked DB suite was not repeated again.
+- Production build passed, 16 pages; existing parent-lockfile warning. Diff check passed.
+- No hosted CI or successful CLI delivery claimed; Azure-side receipt is user-reported.
 
-## 6. Environment and Database
+## Git status and exact next actions
 
-- An isolated development database has been created, migrated, and seeded.
-- Local database configuration is stored in ignored .env.local.
-- Restart the development server before browser verification.
-- Shared and production databases have not been modified.
-- Never expose environment credentials in documentation or commits.
+- Branch feature/auth-integration; base a6c62e8. User requested a local commit containing
+  .env.example, package files, README, HANDOFF, IMPLEMENTATION_PLAN, SYSTEM_DESIGN,
+  scripts/test-email.mjs, src/lib/email/send-email.ts and send-email.test.ts,
+  tests/test-email-script.test.mjs. No push or merge authorized.
+- This follow-up changed safe email diagnostics/tests and HANDOFF; earlier ignored
+  .env.local repair preserved credentials and remains untracked. Temporary audit/test
+  reports are outside the repo in OS temp; no credentials included in documentation.
+- Next: connect the sender domain to the exact configured resource (or correct resource
+  configuration based on successful portal test), then request approval before a new send.
+  Preserve the distinction between user-confirmed Azure-side delivery and unverified CLI delivery.
+- Await separate isolated DB/migration approval before creating the proposed test target.
+  Do not advance Mission 2.2 or remediate dependencies without further authorization.
 
-## 7. Git Status
-
-Mission 1.2 changes were reported as uncommitted at the end of implementation.
-
-Verify the actual branch, working tree, commit history, and remote status before resuming.
-
-Suggested commit:
-
-feat: load versioned simulated pricing profiles through Prisma
-
-## 8. Known Limitations
-
-- Grocery prices, discounts, and availability remain simulated.
-- Browser interaction after the pricing integration requires verification.
-- Hosted CI status requires confirmation.
-- The seeded catalog currently contains 15 products.
-- Dependency audit findings require separate review.
-- Production builds retain an existing Google Fonts network dependency.
-
-## 9. Next Actions
-
-1. Restart the development server.
-2. Verify the browser integration.
-3. Review and commit Mission 1.2 changes.
-4. Push the current branch and verify CI.
-5. Execute Mission 2 according to IMPLEMENTATION_PLAN.md.
-
-## 10. Instructions for the Next Session
-
-Read AGENTS.md and this handoff first.
-
-Read only documentation sections relevant to the next mission.
-
-Inspect the actual repository state before making changes.
-
-Reuse existing implementations and valid verification results. Do not repeat completed missions.
-
-IMPLEMENTATION_PLAN.md remains the authoritative source for mission requirements and acceptance criteria.
+Suggested implementation commit: feat: add server-only Azure transactional email service

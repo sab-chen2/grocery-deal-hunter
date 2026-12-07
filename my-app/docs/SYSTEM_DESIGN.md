@@ -1,5 +1,24 @@
 # GroceryHunter — System Design
 
+## Auth Mission 2.1 — Azure transactional email
+
+`src/lib/email/send-email.ts` is a server-only boundary around
+`@azure/communication-email`. Its typed `sendEmail` input requires recipient,
+subject, plain text and HTML. Runtime validation rejects invalid/empty inputs.
+Configuration is read on invocation from `AZURE_COMMUNICATION_CONNECTION_STRING`
+and `AZURE_EMAIL_SENDER`; module loading/builds do not require Azure credentials.
+The service calls `EmailClient.beginSend` and polls to completion; only `Succeeded`
+resolves. Provider exceptions and unsuccessful statuses become a sanitized error
+without logging credentials, addresses, content or raw provider responses. A bounded
+operation can fail with unknown delivery; callers must avoid blind duplicate retries.
+Azure success does not establish recipient inbox delivery.
+
+The development-only `scripts/test-email.mjs` loads Next.js environment precedence,
+requires `--to` and interactive `SEND` approval, and uses the same service. There is
+no public test endpoint. Azure SDK calls are mocked in unit tests. Neither signup,
+login, sessions, database contracts nor grocery flows are changed. Verification
+tokens and password recovery remain outside this mission.
+
 ## Local develop merge - 2026-12-05
 
 Merged develop authentication/security/Next.js 16.5 dependencies with frontend discovery/simulated-pricing/plan UI. Root layout combines LocationLink/eager logo with AuthNavigation. src/prisma/db.ts retains lazy getDatabase/createDatabase and supplies a lazy db.orm compatibility export for develop's auth/health callers. GET /api/stores preserves both contracts: no parameters returns database catalog fields; ZIP/radius requests use Geoapify, validated before provider access. New regression tests cover the navigation composition and catalog success/sanitized failure/discovery validation.
