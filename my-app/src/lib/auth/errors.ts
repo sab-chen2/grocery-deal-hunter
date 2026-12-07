@@ -12,3 +12,6 @@ export function isDuplicateEmailError(error: unknown): boolean {
     error.constraint === "User_email_key"
   );
 }
+export class UnverifiedEmailError extends Error {
+  constructor() { super('Email verification is required.'); this.name = 'UnverifiedEmailError'; }
+}

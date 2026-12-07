@@ -15,6 +15,41 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Auth Mission 2.2 ? Complete Email Verification Workflow
+
+Status: IN PROGRESS ? Phase 2 implemented and offline checks pass; stopped before DB writes.
+
+- [x] Phase 1: inspect architecture and obtain schema/existing-account policy approval.
+- [x] Add nullable User.emailVerifiedAt and one-current-hash-per-user token model.
+- [x] Emit contract/snapshot and generate additive migration from existing merged head;
+  migration graph/artifact checks pass. No migration applied or historic file changed.
+- [x] Signup stores an unverified account and hashed 30-minute token atomically, then
+  schedules existing Azure delivery. Duplicates keep generic responses/passwords.
+- [x] Verification/resend POST endpoints; shared User-first locking, conditional expiry
+  consumption, rollback, single use, replacement invalidation and safe resend recovery.
+- [x] POST-only consumption and fragment URLs protect against simple link-scanner GETs;
+  explicit frontend confirmation/fragment stripping remains Phase 3.
+- [x] Gate correct-password login, direct session creation and authenticated cookie use
+  on verified email. No automatic login or data/session deletion.
+- [x] Keep Origin/Argon2id/session protections; add HMAC-backed resend/cooldown/verify
+  counters and non-enumerating responses. Production identity uses a secure restrictive
+  shared fallback or explicitly trusted-ingress x-real-ip, never arbitrary chains.
+- [x] Offline/mocked tests plus updated verified auth fixtures; lint/typecheck/build pass.
+- [ ] Approved isolated test DB: apply existing/new migrations and verify real transactions,
+  concurrent consumption/resend, expiry, duplicates, delivery recovery and auth regressions.
+- [ ] Separately approved named-target rollout and account-session revocation; preserve
+  anonymous sessions, existing accounts/passwords and all grocery data.
+- [ ] Phase 3 UI: check-inbox/resend/cooldown, explicit confirmation, success/expired views,
+  EMAIL_UNVERIFIED login handling and responsive acceptance. Not started in Phase 2.
+- [ ] Real email verification only after explicit approval; user reports Azure link fixed.
+
+Local results: 84 frontend + 137 Vitest passed; 25 database integration failures against
+an intentionally blocked URL, no successful DB access. Final focused suite 66 passed;
+production build generates 18 pages. New migration: 20261207T0359_add_email_verification.
+Exact execution/limitations are in HANDOFF; current architecture is in SYSTEM_DESIGN.
+No database creation/application/revocation or real send. User requested a local commit;
+no push or merge is authorized.
+
 ## Auth Mission 2.1 — Azure Email Service Integration
 
 Status: IN PROGRESS — implementation/offline verification complete; approved real delivery and full database-suite verification pending.
@@ -26,13 +61,15 @@ Status: IN PROGRESS — implementation/offline verification complete; approved r
   approval; no public endpoint. Azure is mocked in automated service tests.
 - Both Azure environment variables are present locally; values were not printed.
   `.env.local` is ignored/untracked; example placeholders remain empty.
-- No signup/login changes, tokens, schema changes, migrations, grocery changes,
-  commits, pushes or merges. Do not begin the next mission.
+- No signup/login changes, tokens, schema changes, migrations or grocery changes.
+  Implementation committed as 38a3966; user has authorized Phase 1 of Mission 2.2 only.
 - Verification and exact next steps: see `HANDOFF.md`.
 - Local checks: lint (one existing warning), typecheck and build passed; 84 frontend
   tests and 74 Vitest tests passed. Twenty existing database tests failed against
   a deliberately blocked test URL; no migration or application database use.
-  The final targeted Azure suite passed all 15 tests. No real email sent.
+  The final targeted Azure suite passed all 27 tests. One explicitly approved diagnostic
+  CLI attempt failed with HTTP 404 DomainNotLinked. User-reported Azure-side delivery
+  succeeded separately; successful CLI delivery remains unverified.
 
 ## Mission 0 — Codebase Audit
 

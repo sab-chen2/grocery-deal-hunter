@@ -1,9 +1,10 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { after, NextRequest } from "next/server";
+import { deliverVerificationEmail } from '@/src/lib/auth/verification-email';
 import { POST } from "./route";
 import { checkRateLimit } from "@/src/lib/rate-limit/check-rate-limit";
 import { hashPassword } from "@/src/lib/auth/password";
-import { createUser } from "@/src/lib/auth/register-user";
+import { registerUnverifiedUser as createUser } from "@/src/lib/auth/email-verification";
 
 vi.mock("@/src/lib/rate-limit/client-identifier", () => ({
   getClientIdentifier: vi.fn(() => "test-client"),
@@ -17,8 +18,12 @@ vi.mock("@/src/lib/auth/password", () => ({
   hashPassword: vi.fn(),
 }));
 
-vi.mock("@/src/lib/auth/register-user", () => ({
-  createUser: vi.fn(),
+vi.mock("@/src/lib/auth/email-verification", () => ({ registerUnverifiedUser: vi.fn() }));
+vi.mock("@/src/lib/auth/verification-email", () => ({
+  getVerificationOrigin: vi.fn(() => 'http://localhost:3000'), deliverVerificationEmail: vi.fn(),
+}));
+vi.mock('next/server', async importOriginal => ({
+  ...await importOriginal<typeof import('next/server')>(), after: vi.fn(),
 }));
 
 describe("POST /api/auth/register", () => {
@@ -110,6 +115,7 @@ describe("POST /api/auth/register", () => {
     const mockUser = {
       userId: 123,
       email: "test@example.com",
+      token: "fixture-verification-token",
     };
 
     vi.mocked(createUser).mockResolvedValueOnce(mockUser);
@@ -136,7 +142,7 @@ describe("POST /api/auth/register", () => {
 
     expect(await response.json()).toEqual({
       message:
-        "Registration request processed. If eligible, an account may have been created.",
+        "Registration request processed. If eligible, check your email to verify your account.",
     });
 
     expect(checkRateLimit).toHaveBeenCalledWith(
@@ -150,6 +156,12 @@ describe("POST /api/auth/register", () => {
       "test@example.com",
       "hashed-password"
     );
+    expect(deliverVerificationEmail).not.toHaveBeenCalled();
+    const sendAfterResponse = vi.mocked(after).mock.calls[0][0] as () => Promise<void>;
+    await sendAfterResponse();
+    expect(deliverVerificationEmail).toHaveBeenCalledWith({
+      email: 'test@example.com', token: 'fixture-verification-token', userId: 123,
+    });
   });
 
   it("rejects cross-origin registration before creating a user", async () => {
@@ -278,7 +290,7 @@ describe("POST /api/auth/register", () => {
 
     expect(await response.json()).toEqual({
       message:
-        "Registration request processed. If eligible, an account may have been created.",
+        "Registration request processed. If eligible, check your email to verify your account.",
     });
 
     expect(checkRateLimit).toHaveBeenCalledWith(
@@ -305,8 +317,8 @@ describe("POST /api/auth/register", () => {
 
     vi.mocked(createUser)
       .mockResolvedValueOnce({
-        userId: 123,
         email: "test@example.com",
+        token: 'fixture-verification-token',
       })
       .mockRejectedValueOnce({
         kind: "sql_query",

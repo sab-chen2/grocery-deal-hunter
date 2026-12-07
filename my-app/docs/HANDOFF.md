@@ -1,153 +1,112 @@
 ﻿# Development Handoff
 
-## Current mission and status
+## Current mission and authorization
 
-Auth Mission 2.1.1 — Live Azure Email Verification (2026-12-06).
-IN PROGRESS: one explicitly approved agent-run diagnostic CLI attempt returned HTTP 404
-with exact Azure DomainNotLinked code during starting send. No automatic send retry.
-Earlier signed status probes returned HTTP 504; these did not explain the send failure.
-User reports a separate Azure-side test delivered; app sender acceptance/delivery remain
-unverified. Await connecting the sender domain to the configured resource and isolated
-DB approval. User requested a local commit of current work; do not begin Mission 2.2,
-push or merge.
+Auth Mission 2.2 — Phase 2 backend implementation is present; offline checks pass.
+User approved schema changes, migration-file generation and the existing-account policy.
+STOP before applying migrations, creating a database, revoking sessions or sending real
+emails; each still requires separate approval. Phase 3 UI is not started. User requested
+a local commit; no push, merge, deployment, server restart or successful DB write.
 
-## Email implementation
+## Implemented backend
 
-- @azure/communication-email 1.1.0; server-only src/lib/email/send-email.ts.
-- Input: recipient, subject, plainText and html, with runtime validation and lazy
-  configuration. A shared 60-second abort signal bounds submission and polling.
-  Only Succeeded resolves. No signup/login/session, token or grocery behavior changes.
-- Improved failures to include a validated HTTP status (100–599), a fixed timeout
-  label, and fixed stage (client setup / starting send / polling send status).
-  Exact DomainNotLinked code maps to a fixed domain-link explanation; arbitrary
-  codes are suppressed. SDK beginSend can perform initial polling, so the starting
-  stage does not establish that Azure never accepted a send. Raw messages, causes,
-  responses, credentials and content are suppressed. Invalid statuses are suppressed.
-- 27 SDK-mocked tests cover success, missing config, invalid inputs, provider failures,
-  unsuccessful statuses, safe HTTP/stage diagnostics, domain-link hint and timeout.
-- Four CLI guard tests cover production, absent/invalid recipient and noninteractive
-  sending. No public email test endpoint. Automated tests do not send real emails.
-- Exact command from my-app, after approval for a new real send:
-  npm.cmd run email:test -- --to recipient@example.com
-- CLI uses Next development environment precedence, preserving shell overrides and
-  loading .env.local. Requires explicit recipient and interactive SEND confirmation.
-  Subject is GroceryHunter Azure email test, with fixed development-test text/HTML.
-- User explicitly approved one diagnostic email to the previously supplied recipient.
-  Ran npm email:test in a network-enabled interactive terminal and entered SEND once.
-  Exit 1: Email submission failed (HTTP 404) during starting send; delivery may be unknown.
-  Fixed safe hint: Sender domain is not linked to this Communication Services resource.
-  The hint is emitted ONLY for exact DomainNotLinked; root provider rejection is confirmed.
-  User reports a separate successful Azure-side test reached their account. This does
-  not establish CLI delivery. Its From address exactly matches local config; the Azure
-  resource used for that successful test is not confirmed. Renew approval before
-  any agent-run send. Never blindly retry an operation with unknown delivery.
+- User.emailVerifiedAt is nullable; new/existing accounts default unverified. Preserve
+  account IDs, passwords, supabaseAuthId and grocery/location data; no backfill.
+- EmailVerificationToken: userId primary/FK with cascade, unique tokenHash, createdAt,
+  expiresAt and expiry-after-creation check. One current token per user.
+- src/lib/auth/email-verification.ts uses 32 random bytes, base64url links and SHA-256
+  digests. Only hashes reach SQL/storage; raw tokens are not logged or returned by APIs.
+- Registration creates user and token in one existing Prisma transaction, then schedules
+  the existing Azure helper after response. Generic duplicate response; passwords retained.
+- Resend locks User first, checks unverified status and rotates the sole token row.
+  Consumption uses the same lock order, rechecks the current hash/expiry, conditionally
+  deletes it and updates the User atomically. Failed/zero-row update rolls deletion back.
+  Expiration uses database time and is exactly 30 minutes from issuance.
+- New POST /api/auth/verify-email and POST /api/auth/resend-verification retain Origin
+  checks, no-store responses, validation, rate limits and safe generic errors. GET cannot
+  consume tokens. Verification does not create a session or return account/token data.
+- Login returns EMAIL_UNVERIFIED only after correct credentials. Unknown/wrong credentials
+  remain generic. createSession independently checks verification; getSessionUser rejects
+  unverified accounts' existing cookies. Existing Argon2id/session/cookie/Origin behavior
+  otherwise preserved. No Session rows deleted or users marked verified by rollout code.
 
-## Environment and read-only Azure diagnostics
+## Delivery, scanner protection and remaining UI
 
-- Both Azure variables are present/nonblank; sender has email form and an Azure-managed
-  domain suffix. Values were not printed. .env.local remains ignored and untracked.
-- User supplied the successful Azure test's From address; exact comparison with the
-  currently loaded AZURE_EMAIL_SENDER matched (including case and whitespace).
-- Initial .env.local connection string began with a bare HTTPS endpoint, missing
-  endpoint=. Added ONLY that prefix; verified endpoint, key and all other parsed
-  environment values were preserved. SDK construction now succeeds.
-- Endpoint is HTTPS, root path, default port, no query/fragment; expected groceryServices
-  resource-name prefix and regional communication.azure.com host. This validates format,
-  not correspondence with the live portal resource. Azure verbose logging is unset.
-- Read-only network checks outside the sandbox: DNS resolves IPv4/IPv6; TCP 443 connects
-  on both; TLS certificate verifies. Anonymous HEAD to the endpoint returns HTTP 404.
-- Signed GET for a random nonexistent email operation reached the HTTP transport and
-  returned HTTP 504 with API 2025-09-01. Earlier 15-second attempt aborted before a
-  response; a 45-second probe received 504. Stable API 2023-03-31 also returned 504.
-  A fresh default-version probe after the user's CLI 404 still returned 504.
-  These probes made no email POST. The later approved CLI attempt is recorded above.
-  No proxy environment setting or request proxy was found.
-- This proves endpoint reachability and a gateway failure for the diagnostic request,
-  not successful authentication, sender authorization or the cause of the user's sends.
-  No production API-version override was added. Sandbox-only transport failures were
-  not treated as Azure responses; network-enabled checks established the 504 result.
-- Asked user to check groceryServices > Email > Domains for a connected groceryEmail
-  domain, and compare the Keys endpoint with local configuration without sharing secrets.
-  User subsequently reported successful Azure-side delivery; From address matches local.
-  Approved CLI now confirms DomainNotLinked for the configured resource. Plugin search
-  found no suitable Azure Communication Services management integration; no management
-  access is available to inspect/connect the domain automatically.
-- References: Microsoft Email Get Send Result REST API (2025-09-01 and 2023-03-31),
-  and Connect a verified email domain to send email. Connect via groceryServices >
-  Email > Domains > Connect domain; choose groceryEmail and its verified managed domain.
-  Both resources must have the same data geography. If already linked, verify the exact
-  resource used by the successful portal test and copy its full connection string locally.
+- Links use canonical trusted APP_ORIGIN and /verify-email#token=..., never Host headers
+  or URL query tokens. Production requires HTTPS; HTTP only for local development.
+- Provider calls run through Next after, outside DB locks/response latency. Account/token
+  state persists if email fails; resend recovers and invalidates old links. Failure logs
+  are fixed messages with no raw errors, email addresses, credentials, tokens or URLs.
+- after is best-effort, not durable. Register/resend maxDuration is 90 seconds, provider
+  abort signal 60 seconds. Confirm host execution budget; process loss may drop delivery.
+  No durable queue/plaintext-token outbox or automatic send retry was introduced.
+- User reports DomainNotLinked fixed; no live email was sent to reverify during Phase 2.
+- Phase 3 still must implement /verify-email frontend, strip token fragments from history,
+  require explicit confirmation before POST, add check-inbox/resend/cooldown/success/
+  expired views and distinguish EMAIL_UNVERIFIED from CSRF 403 in AuthForm. Current
+  signup copy/UI remains unchanged. Do not deploy Phase 2 alone as a completed workflow.
+- Token-consuming GET is unsupported, so simple email-link scanner GETs cannot verify.
 
-## Database investigation and approval boundary
+## Production client identification and rate limits
 
-- All 20 pre-existing failures resulted from the intentionally blocked localhost URL.
-  Four explicitly show ECONNREFUSED 127.0.0.1:1; sixteen wrap it in Prisma's
-  CONTRACT.MARKER_READ_FAILED. A direct runtime probe traced the nested connection cause,
-  corroborating the original full error chains. Actual DB functionality remains unverified.
-- Local PostgreSQL 18.3 is reachable. Read-only catalog queries excluded both configured
-  application databases. An older Mission 1.2 verification database was not assumed safe
-  and received no test writes. Docker is unavailable.
-- Proposed fresh isolated DB grocery_auth_m211_20261206: confirmed absent; local role can
-  create databases. Requested approval to create it, apply only committed migrations
-  there, and run auth tests with child-process URL override. No approval received.
-- No database created, reset, migrated or seeded; no schema source or migration changes.
-  Keep .env/.env.local unchanged for test setup and never test against app/shared DBs.
+- Removed the unconditional production throw. Without trusted ingress config, requests
+  use production:shared, ignoring arbitrary forwarded headers. This is restrictive:
+  ALL users share the configured limits until a trusted per-client identity is enabled.
+- Optional TRUSTED_CLIENT_IP_HEADER=x-real-ip is safe ONLY when the deployment ingress
+  overwrites that header and prevents direct app access. Validate a single IP with
+  node:net; normalize IPv6. Missing/invalid IP or unsupported config uses shared fallback.
+  x-forwarded-for chains are never trusted. Empty placeholder/documentation in .env.example;
+  no real environment values or dependencies were modified.
+- Registration remains five/hour/client. Resend: five/15 minutes/client, three/hour per
+  normalized email and one/minute/email cooldown. Verification: 20/15 minutes/client.
+  Existing HMAC-backed RateLimit table reused. Unknown/verified emails get the same
+  counters/status before lookup, avoiding account-dependent response/cooldown information.
 
-## Read-only npm audit (previous results reused; no dependency changes)
+## Offline migration artifacts (NOT applied)
 
-| Scope | Critical | High | Moderate | Low/info | Total |
-|---|---:|---:|---:|---:|---:|
-| Full current tree | 0 | 15 | 10 | 0 | 25 |
-| Production only (omit=dev) | 0 | 0 | 0 | 0 | 0 |
-| Pre-Azure manifests at a6c62e8 | 0 | 15 | 10 | 0 | 25 |
+- Source: src/prisma/contract.prisma; regenerated contract.json and contract.d.ts.
+- New package: migrations/app/20261207T0359_add_email_verification, plus generated snapshot.
+- Origin: 98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3.
+- New head: 290eb7c12ac283cb52db859844d2ed9f160c7b2698da4f6e599bf8dd3c9cefa9.
+- Prisma contract emit succeeded. Default planning could not infer the origin; explicit
+  --from <combined head> generated the correct edge. Four additive operations: new token
+  table, nullable User column, unique hash constraint and cascading FK. No data DML.
+- prisma migration check passed. All seven existing migration packages remain unchanged;
+  both historical merge paths retained. CLI skill-sync warning was not acted on.
+- No db migrate, db push, reset, schema infer, DB creation, session revocation or baseline
+  application. Check actual target migration state and request target-specific approval.
 
-Counts are affected-package findings, including inherited vulnerabilities, not unique CVEs.
-All findings are development-only by lockfile flags and production audit; build/dev exposure
-still matters. Direct: prisma 8.0.0-rc.17 (high). Transitive: 24 (14 high, 10 moderate).
+## Verification (Node 26.4.0)
 
-- High transitive: @chevrotain/cst-dts-gen, @chevrotain/gast, @hono/node-server,
-  @mrleebo/prisma-ast, @prisma/composer, @prisma/composer-cli, @prisma/dev, alchemy,
-  chevrotain, hono, lodash, tar, undici, ws.
-- Moderate transitive: @typescript-eslint/eslint-plugin, @typescript-eslint/parser,
-  @typescript-eslint/type-utils, @typescript-eslint/typescript-estree,
-  @typescript-eslint/utils, typescript-eslint, fast-xml-parser, glob, minimatch, valibot.
-- Original manifests audited in a temporary directory without installation: identical
-  flagged names/advisory sources. None of 15 Azure-added packages flagged; existing
-  locked versions unchanged. Azure introduced no new known findings in that snapshot.
-- Recommend compatible Prisma toolchain and ESLint parent updates in a separate task,
-  followed by audit, lint, types, tests, build and isolated contract/migration checks.
-  Do not blindly accept npm's Prisma 7.10.1 suggestion for this Prisma 8 RC architecture;
-  do not force transitive major overrides. No audit fix or upgrade was performed.
-- Example advisories: GHSA-37g9-w4hg-h9qr (ws), GHSA-wc8c-qw6v-h7f6 (Hono adapter),
-  GHSA-2m5v-pch6-74hx (undici), all at https://github.com/advisories/<identifier>.
+- Final focused auth/endpoint/token/client-ID suite: 66 passed across seven files.
+- npm run lint: PASS, zero warnings/errors; old unused client identifier warning removed.
+- npm run typecheck: PASS (fresh Next route type generation and TypeScript).
+- npm run build: PASS, 18 pages/routes; existing parent-lockfile warning remains.
+- npm test: all 84 frontend tests passed, including guest shopping regressions. Vitest:
+  137 passed, 25 failed across nine database-dependent files. Full suite exit was 1.
+  DATABASE_URL was deliberately overridden to unreachable localhost port 1 with test-only
+  RATE_LIMIT_SECRET/APP_ORIGIN. No configured application DB was used or written.
+- Twenty failures are existing DB tests; five new integration tests cover hash/30-minute
+  lifetime/auth transition, expiry/resend, concurrent consumption, resend-versus-consume,
+  and duplicates/password preservation. They cannot verify actual transactions without
+  an approved migrated isolated test database. Mocked tests do not prove PostgreSQL races.
+- Final focused checks were repeated after schema-qualifying raw SQL. Unchanged frontend
+  and blocked DB suites were not repeated again. No skipped/weakened tests; existing
+  auth fixtures now explicitly create verified users where appropriate.
+- All Azure delivery is mocked in automated tests; no real send. Diff checks pass.
 
-## Latest local verification after safe diagnostics change
+## Git and exact next actions
 
-- Node 26.4.0. Lint passed: one existing unused _request warning in
-  src/lib/rate-limit/client-identifier.ts; zero errors. Typecheck passed.
-- Last full npm test (before final stage-only diagnostics): 84 frontend passed.
-  Vitest: 83 passed (including the then-24 mocked email tests),
-  20 failed across eight existing database files against deliberately blocked port 1.
-  Fixture-only DATABASE_URL, RATE_LIMIT_SECRET and APP_ORIGIN overrides protected app DBs.
-  Full passing database suite is not claimed. No tests skipped or weakened.
-- Final focused email run: all 27 mocked tests passed after adding stages and the
-  exact-code domain hint. Unchanged frontend/blocked DB suite was not repeated again.
-- Production build passed, 16 pages; existing parent-lockfile warning. Diff check passed.
-- No hosted CI or successful CLI delivery claimed; Azure-side receipt is user-reported.
+- Branch feature/auth-integration; base 38a3966. This user-requested local commit captures
+  Phase 1 documentation and Phase 2 implementation. No push or merge is authorized.
+- Changes span auth routes/helpers/session guards, rate-limit identity/policies,
+  .env.example, schema/generated contract/new migration/snapshot, targeted tests/verified
+  fixtures and HANDOFF/SYSTEM_DESIGN/IMPLEMENTATION_PLAN. No unrelated grocery changes.
+- No database, credentials, real environment files or existing session rows changed.
+- Await approval for an explicitly isolated test DB and migration execution there before
+  live transaction/migration verification. Do not apply to an app/shared/production target.
+- Keep named-target rollout and session revocation separate. Old session rows remain and
+  could become usable after later verification until approved cutover cleanup occurs.
+- Do not advance Phase 3 or send live mail automatically. Report these results and stop.
 
-## Git status and exact next actions
-
-- Branch feature/auth-integration; base a6c62e8. User requested a local commit containing
-  .env.example, package files, README, HANDOFF, IMPLEMENTATION_PLAN, SYSTEM_DESIGN,
-  scripts/test-email.mjs, src/lib/email/send-email.ts and send-email.test.ts,
-  tests/test-email-script.test.mjs. No push or merge authorized.
-- This follow-up changed safe email diagnostics/tests and HANDOFF; earlier ignored
-  .env.local repair preserved credentials and remains untracked. Temporary audit/test
-  reports are outside the repo in OS temp; no credentials included in documentation.
-- Next: connect the sender domain to the exact configured resource (or correct resource
-  configuration based on successful portal test), then request approval before a new send.
-  Preserve the distinction between user-confirmed Azure-side delivery and unverified CLI delivery.
-- Await separate isolated DB/migration approval before creating the proposed test target.
-  Do not advance Mission 2.2 or remediate dependencies without further authorization.
-
-Suggested implementation commit: feat: add server-only Azure transactional email service
+Commit title: feat: add email verification backend and secure rate limits

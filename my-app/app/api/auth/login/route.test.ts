@@ -4,6 +4,7 @@ import { POST } from "./route";
 import { checkRateLimit } from "@/src/lib/rate-limit/check-rate-limit";
 import { authenticateUser } from "@/src/lib/auth/authenticate-user";
 import { createSession } from "@/src/lib/auth/create-session";
+import { UnverifiedEmailError } from '@/src/lib/auth/errors';
 
 vi.mock("@/src/lib/rate-limit/client-identifier", () => ({
   getClientIdentifier: vi.fn(() => "test-client"),
@@ -22,6 +23,18 @@ vi.mock("@/src/lib/auth/create-session", () => ({
 }));
 
 describe("POST /api/auth/login", () => {
+  it('returns an actionable unverified code without a session after correct credentials', async () => {
+    vi.stubEnv('APP_ORIGIN', 'http://localhost:3000');
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: true, remaining: 1, retryAfterSeconds: 0 });
+    vi.mocked(authenticateUser).mockRejectedValueOnce(new UnverifiedEmailError());
+    const response = await POST(new NextRequest('http://localhost:3000/api/auth/login', {
+      method: 'POST', headers: { Origin: 'http://localhost:3000' },
+      body: JSON.stringify({ email: 'fixture@example.invalid', password: 'fixture-password' }),
+    }));
+    expect(response.status).toBe(403); expect(response.headers.get('set-cookie')).toBeNull();
+    expect((await response.json()).code).toBe('EMAIL_UNVERIFIED');
+    expect(createSession).not.toHaveBeenCalled();
+  });
   beforeEach(() => {
     vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
     vi.clearAllMocks();

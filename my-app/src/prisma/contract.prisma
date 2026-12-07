@@ -6,6 +6,7 @@ model User {
   // Nullable during migration: existing users must be linked to verified Auth accounts.
   supabaseAuthId String?         @unique
   passwordHash String?
+  emailVerifiedAt TimestamptzString?
   createdAt    TimestamptzString @default(now())
   updatedAt    temporal.updatedAtString()
 
@@ -15,6 +16,17 @@ model User {
   favoriteLists  FavoriteList[]
   followedStores FollowedStore[]
   followedItems  FollowedItem[]
+  emailVerificationToken EmailVerificationToken?
+}
+
+model EmailVerificationToken {
+  userId Int @id
+  tokenHash String @unique
+  createdAt TimestamptzString @default(now())
+  expiresAt TimestamptzString
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@check(expression: "\"expiresAt\" > \"createdAt\"", name: "email_verification_expiry")
 }
 
 model UserLocation {

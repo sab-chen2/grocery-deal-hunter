@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3'>;
+  StorageHashBase<'290eb7c12ac283cb52db859844d2ed9f160c7b2698da4f6e599bf8dd3c9cefa9'>;
 export type ExecutionHash =
   ExecutionHashBase<'4ee268f5c0e958160548c28a6033a1d573d1bc5700d040b00931ca418f9a377d'>;
 export type ProfileHash =
@@ -263,6 +263,12 @@ export type FieldOutputTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     };
+    readonly EmailVerificationToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly FavoriteList: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly listId: CodecTypes['pg/int4@1']['output'];
@@ -375,6 +381,7 @@ export type FieldOutputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
+      readonly emailVerifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly passwordHash: CodecTypes['pg/text@1']['output'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -412,6 +419,12 @@ export type FieldInputTypes = {
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
     };
+    readonly EmailVerificationToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
+    };
     readonly FavoriteList: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly listId: CodecTypes['pg/int4@1']['input'];
@@ -524,6 +537,7 @@ export type FieldInputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
+      readonly emailVerifiedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly passwordHash: CodecTypes['pg/text@1']['input'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -560,6 +574,12 @@ export type StorageColumnTypes = {
       readonly storeLocationId: CodecTypes['pg/int4@1']['output'];
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    };
+    readonly EmailVerificationToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly FavoriteList: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -673,6 +693,7 @@ export type StorageColumnTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
+      readonly emailVerifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly passwordHash: CodecTypes['pg/text@1']['output'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -709,6 +730,12 @@ export type StorageColumnInputTypes = {
       readonly storeLocationId: CodecTypes['pg/int4@1']['input'];
       readonly validFrom: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly validUntil: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+    };
+    readonly EmailVerificationToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly FavoriteList: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -822,6 +849,7 @@ export type StorageColumnInputTypes = {
     readonly User: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
+      readonly emailVerifiedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly passwordHash: CodecTypes['pg/text@1']['input'] | null;
       readonly supabaseAuthId: CodecTypes['pg/text@1']['input'] | null;
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -861,6 +889,14 @@ export namespace Models {
     product: public_Product;
     storeLocation: public_StoreLocation;
     readonly [RelationKeys]?: 'product' | 'storeLocation';
+  };
+  export type public_EmailVerificationToken = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    tokenHash: CodecTypes['pg/text@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
   };
   export type public_FavoriteList = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -1018,10 +1054,12 @@ export namespace Models {
   export type public_User = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     email: CodecTypes['pg/text@1']['output'];
+    emailVerifiedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     passwordHash: CodecTypes['pg/text@1']['output'] | null;
     supabaseAuthId: CodecTypes['pg/text@1']['output'] | null;
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
+    emailVerificationToken: public_EmailVerificationToken | null;
     favoriteLists: public_FavoriteList[];
     followedItems: public_FollowedItem[];
     followedStores: public_FollowedStore[];
@@ -1029,6 +1067,7 @@ export namespace Models {
     locations: public_UserLocation[];
     sessions: public_Session[];
     readonly [RelationKeys]?:
+      | 'emailVerificationToken'
       | 'favoriteLists'
       | 'followedItems'
       | 'followedStores'
@@ -1059,6 +1098,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Deal: Models.public_Deal;
+    EmailVerificationToken: Models.public_EmailVerificationToken;
     FavoriteList: Models.public_FavoriteList;
     FollowedItem: Models.public_FollowedItem;
     FollowedStore: Models.public_FollowedStore;
@@ -1201,6 +1241,48 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'StoreLocation';
                     readonly columns: readonly ['storeLocationId'];
+                  };
+                },
+              ];
+            };
+            readonly EmailVerificationToken: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly tokenHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'EmailVerificationToken';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['userId'];
                   };
                 },
               ];
@@ -2106,6 +2188,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly emailVerifiedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
                 readonly passwordHash: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -2253,6 +2340,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly Deal: { readonly namespace: 'public' & NamespaceId; readonly model: 'Deal' };
+    readonly EmailVerificationToken: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'EmailVerificationToken';
+    };
     readonly FavoriteList: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'FavoriteList';
@@ -2398,6 +2489,53 @@ type ContractBase = Omit<
                 readonly storeLocationId: { readonly column: 'storeLocationId' };
                 readonly validFrom: { readonly column: 'validFrom' };
                 readonly validUntil: { readonly column: 'validUntil' };
+              };
+            };
+          };
+          readonly EmailVerificationToken: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'EmailVerificationToken';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -3369,6 +3507,13 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly emailVerifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly passwordHash: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3390,6 +3535,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly emailVerificationToken: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'EmailVerificationToken';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly favoriteLists: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3463,6 +3620,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
+                readonly emailVerifiedAt: { readonly column: 'emailVerifiedAt' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly supabaseAuthId: { readonly column: 'supabaseAuthId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };

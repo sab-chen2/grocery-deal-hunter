@@ -1,5 +1,128 @@
 # GroceryHunter — System Design
 
+## Auth Mission 2.2 ? Phase 2 backend implementation
+
+Status: backend and offline migration artifacts implemented; no database application
+or session revocation. Phase 3 UI and approved live-DB verification remain pending.
+
+### Schema and migration
+
+User.emailVerifiedAt is nullable TimestamptzString (PostgreSQL timestamptz). NULL means
+unverified, including existing accounts; no backfill or grandfathering is generated.
+EmailVerificationToken contains userId (primary key/FK, cascade on user deletion),
+unique tokenHash, createdAt and expiresAt, with an expiry-after-creation check.
+There is one current row per user. No password, legacy identity or grocery data change.
+
+Contract artifacts and snapshot were emitted by installed Prisma 8 RC tooling.
+Migration 20261207T0359_add_email_verification goes from combined head
+98e2bd4135ed588c7993f7dd2dd3e0ec71d315ee312269c4d2f333518c6345c3 to
+290eb7c12ac283cb52db859844d2ed9f160c7b2698da4f6e599bf8dd3c9cefa9.
+It contains four additive operations: create token table, add nullable verification
+column, add unique hash constraint, add cascading User foreign key. The table also
+has primary/expiry constraints. All seven historical migration packages are unchanged.
+Generated migration and graph checks pass. No session deletion, data backfill, reset,
+migration application or database creation was performed or added to this migration.
+
+### Tokens and concurrency
+
+src/lib/auth/email-verification.ts uses randomBytes(32), base64url transport and a
+SHA-256 hex digest. Only the digest enters PostgreSQL queries/rows. Registration
+creates User and token atomically in getDatabase().transaction. Raw SQL is bound,
+contract-aware and explicitly public-schema qualified; no second database client.
+
+Resend locks User FOR UPDATE, checks unverified status, then upserts the user's sole
+token row. Each replacement invalidates older links. createdAt is statement_timestamp()
+and expiresAt exactly 30 minutes later. Consumption first locates the hash, then locks
+the same User row before conditionally deleting the matching unexpired hash and
+updating emailVerifiedAt in one transaction. Expiry uses clock_timestamp() after
+waiting for the user lock. A missing/replaced/expired token cannot update the user.
+A failed or zero-row final update throws, rolling back token deletion. All issuance/
+consumption paths use the User-then-token lock order; concurrent callers must recheck
+state under the lock. Database concurrency tests are authored but not yet run safely.
+
+### Backend contracts and delivery
+
+| Endpoint | Behavior |
+|---|---|
+| POST /api/auth/register | Existing validation/Origin/rate limit/Argon2id; atomically creates unverified account plus token; generic 200 for success/duplicate |
+| POST /api/auth/resend-verification | Validates/normalizes email, checks Origin and all counters; generic 202 plus 60-second cooldown, before account lookup/delivery |
+| POST /api/auth/verify-email | Origin check and attempt limit; validates token, consumes atomically, returns success or uniform invalid/expired result; no session cookie |
+| GET /api/auth/verify-email | Unsupported; link-scanner GET cannot consume a token |
+| POST /api/auth/login | Wrong/unknown credentials remain generic 401; correct password for unverified account returns 403 with EMAIL_UNVERIFIED and no cookie |
+
+Registration commits account/token before scheduling the existing server-only Azure
+sendEmail service with Next after. Duplicate registration never overwrites credentials
+or automatically sends to an existing account. Resend performs account-dependent work
+after its generic response; unknown/already verified accounts do not send. Email
+failures are caught and logged as fixed messages without addresses, tokens, URLs or
+provider/database error objects. Failed or dropped delivery is recoverable by resend;
+no account deletion/automatic retry occurs. The current token expires normally.
+
+URLs come only from canonical APP_ORIGIN, HTTPS in production; HTTP is allowed only
+for local development origins. Tokens use /verify-email#token=..., never query strings
+or HTTP path parameters. The future Phase 3 page must strip the fragment from history,
+keep the token in memory, require explicit user confirmation before POST, use no-store/
+no-referrer and omit token analytics/logging. Phase 2 does not add this page: links and
+existing frontend status handling are not a complete usable verification UI yet.
+Do not release this backend alone as the completed workflow.
+
+Next after is best-effort and not a durable queue. Register/resend declare maxDuration
+90 seconds; Azure has a 60-second abort signal. Confirm the host supports that budget.
+A killed process can lose a message; resend is the documented recovery path. There
+is no plaintext-token outbox or new queue dependency.
+
+### Authentication and rate limits
+
+authenticateUser checks verification only after password verification, preserving the
+dummy-hash behavior for unknown/passwordless accounts. createSession independently
+rejects unverified users. getSessionUser rejects their existing cookies, so /api/auth/me
+and navigation cannot treat them as authenticated. Argon2id, seven-day sessions,
+hashed session tokens, cookie settings, logout and Origin protection remain intact.
+
+Registration retains five/hour/client. Resend adds five/15 minutes/client, three/hour
+per normalized email and one/minute per email; verify adds 20/15 minutes/client.
+All use existing HMAC-keyed RateLimit rows. Email counters apply before lookup for
+unknown and verified addresses too; status/cooldown does not reveal account existence.
+The future browser countdown supplements server limits. Public bodies never contain
+raw tokens, hashes or account lookup results. Provider latency is outside generic
+registration/resend responses; no account-dependent send errors reach the response.
+
+Production client identification no longer throws or trusts arbitrary forwarding
+chains. Default/missing/invalid identity uses production:shared, a restrictive shared
+bucket. Per-client IP buckets require TRUSTED_CLIENT_IP_HEADER=x-real-ip AND an ingress
+that overwrites that header and blocks direct app access. Validate one IP with node:net;
+normalize IPv6; ignore x-forwarded-for. Do not enable this option on an exposed origin.
+The shared default prevents spoofed fresh buckets, but limits apply across ALL users;
+configure trusted ingress before expecting normal multi-user production capacity.
+
+### Rollout and verification boundaries
+
+Existing users remain unverified; preserve IDs, passwords, legacy supabaseAuthId and
+grocery/location data. PasswordHash-null accounts still cannot use password login.
+Coordinated rollout must include separately approved account-session revocation;
+anonymous Session rows remain untouched. Rows have not been revoked in this phase.
+Without approved cleanup old cookies may become usable again after later verification.
+No auto-login after verification and no password-recovery/OAuth expansion.
+
+Offline sequence used: npm run contract:emit; prisma migration plan --from <combined
+head above> --name add_email_verification; prisma migration check. Default planning
+could not infer the origin; the explicit existing merged head resolved it. Never use
+an empty baseline, rewrite old migrations or apply/reset a DB to work around this.
+Before any DB write obtain approval for a named target and pending migration path.
+Creating/migrating an isolated test DB, revoking sessions and sending real emails each
+require explicit approval. Current backend expects the new contract; do not deploy it
+against an unmigrated database. User reports DomainNotLinked resolved; no real send
+was attempted to reverify that report during Phase 2.
+
+Tests: all 84 frontend tests and 137 Vitest tests passed in the full run; 25 DB tests
+failed connection to intentionally blocked localhost port 1 (20 existing, five new).
+Final focused run: 66 passed. Lint (zero warnings), typecheck, production build (18 pages)
+and migration graph/artifact checks passed. Real PostgreSQL single-use/concurrency,
+expiry, auth-after-verification and migration behavior remain unverified. See HANDOFF.
+
+Security references: [OWASP email verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
+and [Next after durability](https://nextjs.org/docs/app/api-reference/functions/after).
+
 ## Auth Mission 2.1 — Azure transactional email
 
 `src/lib/email/send-email.ts` is a server-only boundary around

@@ -1,6 +1,7 @@
 
 import { findUserByEmail } from "./find-user";
 import { verifyPassword } from "./password";
+import { UnverifiedEmailError } from './errors';
 
 // A valid Argon2id hash used when no account password hash exists.
 const dummyHashPromise = import("./password").then(
@@ -25,6 +26,7 @@ export async function authenticateUser(
     return null;
   }
 
+  if (!user.emailVerifiedAt) throw new UnverifiedEmailError();
   return {
     userId: user.userId,
     email: user.email,
