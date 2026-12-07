@@ -61,6 +61,10 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             setError('Invalid email or password.');
             break;
 
+          case 403:
+            setError('This page’s address could not be verified. Open the site at its approved address and try again.');
+            break;
+
           case 429:
             setError('Too many attempts. Please try again later.');
             break;
