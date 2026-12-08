@@ -1,5 +1,22 @@
 # Development Handoff
 
+## Current merge resolution
+
+Develop fast-forwarded to origin/develop cf9c02d; main 57c443d merged locally with
+--no-commit. Conflicts resolved in this handoff and package-lock.json; keep current
+Vercel/auth handoff and main's deal-processing utilities/sample plus tsx dev dependency.
+tslib remains a runtime dependency because Azure SDK needs it. No dependency versions
+upgraded. Lint, generated-route typecheck, all 337 tests (118 frontend + 219 auth against
+existing isolated DB), 24-route production build and merge diff checks PASS. Locked
+dependency versions preserved; npm ci dry-run PASS with inherited Prisma peer warnings.
+Deal smoke PASS: 6 valid/0 rejected/1 default-eligible, using in-memory TS transpilation.
+Offline npm metadata check initially missed cached peer metadata; registry-backed dry-run
+passed. No full dependency install, new database, migration, real email or browser tests.
+No commit, push or PR merge performed; merge remains staged for review on develop.
+Next: review staged resolution, obtain approval before commit/push. No open develop-to-main
+PR existed at inspection; earlier integration PR #14 and auth PR #15 were already merged.
+Historical mission information follows; its Git section describes the earlier session.
+
 ## Current mission
 
 Vercel Integration assessment COMPLETE; implementation/provisioning NOT AUTHORIZED.
