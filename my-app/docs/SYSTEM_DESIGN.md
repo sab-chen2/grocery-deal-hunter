@@ -4,9 +4,17 @@
 
 Status: approved schema, migration artifacts, backend and frontend implemented. Phase
 3.3 applied only the reset migration to approved isolated grocery_auth_m211_20261206;
-real DB validation passed. Active development migration and live recovery delivery
-remain pending separate approval. No database creation/reset or actual session revocation.
+real DB validation passed. Phase 3.4 separately approved and applied the same migration
+to active development; live recovery delivery/browser acceptance remain unverified.
+No database creation/reset or actual session revocation.
 User reports earlier live Azure delivery success; no recovery email has been sent.
+
+Current reconfirmation caveat: the saved development validation guard now stops before
+connecting because .env differs from its recorded baseline. .env.local matches the
+migration baseline exactly; no shell DATABASE_URL override is present. Previously
+recorded migration/data/smoke results below are historical, not a fresh verification.
+Resolve configuration drift before database or HTTP checks; no migration replay,
+environment edits, account creation, real sends or session revocation in this recheck.
 
 ### Reused infrastructure and additive schema
 
@@ -31,8 +39,8 @@ token hash and cascading foreign key. New head:
 b85674f4f78135e35826ab4aab3197c9f57be6b256786052b4ddf0a5dd49c2a0.
 No historical migrations changed. Review actual pending path before any apply.
 Applying to grocery_auth_m211_20261206 was explicitly approved and completed in Phase 3.3;
-no pending migrations remain there. Development migration and live email each require
-separate approval. No reset or shared/production changes.
+no pending migrations remain there. Development application was separately approved
+and completed in Phase 3.4; live email still requires approval. No reset or shared/production changes.
 
 ### API and eligibility
 
@@ -126,11 +134,66 @@ build generated 24 pages/routes using a blocked DB URL and blank Azure credentia
 All 18 pre-existing table counts/fingerprints were preserved by migration. After tests,
 all 17 non-rate-limit tables still match exactly; seven test counter rows were added.
 PricingProfile/SimulatedOffer were empty at baseline and remain empty; grocery/account/
-session preservation fixtures remain intact. Active development was checked read-only:
-prior verification head, only reset migration pending, reset table absent.
-No release against an unmigrated target; requesting recovery there would receive generic
-acceptance but background token issuance would fail. Migration/delivery/browser approval
-remain rollout gates; isolated DB regression validation is complete.
+session preservation fixtures remain intact. Phase 3.4 active development migration:
+validated .env.local target/OID 16740 and sole pending migration; all 18 pre-existing
+table counts/row fingerprints match before/after. Two accounts, one existing session,
+16 products, 20 pricing profiles and 285 offers unchanged; new reset table empty with
+required constraints. Both development and isolated targets now have no pending migrations.
+No production/shared migration. Live/browser acceptance and production rollout gates remain.
+
+### Mission 3.5 live acceptance preparation - NOT EXECUTED
+
+Require explicit approval for one dedicated, previously unused user-controlled email
+address/alias, account creation, up to six real verification/reset messages (normally
+four), and revocation/logout of ONLY this account's test sessions. Existing users and
+the preserved development session are excluded. Password entry stays in the browser;
+never request passwords/tokens in chat, logs, reports or screenshots. Use existing Azure
+resources; no resource creation. Respect cooldowns/hourly limits; do not weaken controls.
+
+1. Establish guest list/compare behavior in a clean browser profile; record desktop,
+   tablet and mobile layouts plus keyboard/form-label/status behavior.
+2. Register dedicated account; confirm generic inbox page/address and real Azure message.
+   Try correct-password login while unverified: recovery page and no session.
+3. Request verification resend after cooldown. Old link must not work; newest link
+   loads without consuming until explicit Verify My Account. Confirm success, single-use
+   failure on replay, then verified login. Check inbox/spam arrival with the user.
+4. Verify authenticated list/compare/navigation and refresh without touching other
+   account data; retain guest list as designed. Create two sessions for this test account
+   in separate browser profiles after approval; verify /api/auth/me for each.
+5. Request first reset email; open link without POST/consumption. Let it expire naturally
+   for 30 minutes; submitting after expiry must offer a new-link recovery path. No manual
+   DB expiry changes or public test endpoints. Use a second request after limits permit.
+6. Confirm a valid reset requires matching passwords/explicit submit, strips the URL
+   fragment, redirects to success and does not log in. Replay must fail; old password
+   must fail and new password must authenticate. Both pre-reset test sessions must fail
+   /api/auth/me; the pre-existing real session must remain unchanged.
+7. Verify logout invalidates only the current test session and guest shopping remains
+   usable. Capture sanitized results and user inbox/spam confirmation. Do not delete
+   accounts/grocery data or revoke any other sessions without separate authorization.
+
+If browser automation is unavailable, coordinate manual browser steps rather than
+claiming visual/end-to-end acceptance. This plan does not itself authorize real sends.
+
+### Production readiness assessment - no infrastructure changes
+
+| Area | Evidence and remaining deployment gate |
+|---|---|
+| Ingress and rate limits | Code ignores arbitrary forwarded chains; missing/untrusted identity shares restrictive production:shared bucket. Real multi-user ingress is unverified. Configure x-real-ip opt-in ONLY after ingress overwrites it and direct app access is blocked; verify spoof resistance and capacity. Keep shared fallback secure. |
+| HTTPS/cookies | Login/logout code uses HttpOnly, SameSite=Lax, host-only Path=/ and Secure when NODE_ENV=production. Local HTTP smoke cannot establish production TLS, redirect/HSTS or actual Secure-cookie behavior; validate them at the deployed origin. |
+| APP_ORIGIN | Local canonical origin confirmed. Production origin is not supplied/verified; set canonical public HTTPS origin matching link builders and Origin checks, without paths/credentials. |
+| Azure delivery | Local connection, HTTPS endpoint shape and sender are present; earlier live delivery is user-reported. Production linked sender/resource, credentials, quotas, delivery monitoring and actual recovery delivery are unverified; no Azure changes or real sends made. |
+| Secrets | .env.local ignored/untracked. Production secret-store injection/least privilege/rotation/access policy not configured or assessed externally. Keep Azure/DB/rate-limit secrets server-only and separate by environment; replicas sharing counters need the same strong HMAC secret. Never use CI/example values in production. |
+| Database rollout | Development and isolated migrations verified; production target/backup/restore rehearsal/least-privilege migrator not approved. Review exact pending path, take recoverable backup, apply schema before relying on recovery, then smoke-test. Retain additive table on application rollback; password changes/session deletions from successful resets cannot be undone by rolling back application code. No automatic down/reset. |
+| Logs | Auth delivery failures use fixed sanitized warnings. app/api/health/route.ts:14 still logs a raw database error object: potential connection/query/sensitive-data disclosure. Sanitize this before production and verify platform/APM/DB logs exclude auth bodies, cookies, passwords, hashes and token-bearing URLs. No actual leak observed and no logging changes in this assessment. |
+| Background email | Next after is best-effort, without retry/durable execution. Confirm host supports 90-second routes and 60-second Azure abort; decide whether production reliability needs approved durable delivery. Generic 202 is not proof of delivery. |
+
+The repository CI verifies disposable DB migrations/tests/build; it does not establish
+production hosting configuration, TLS, secrets or backup/restore readiness. This is a
+source/local-configuration assessment, not an inspection of deployed infrastructure.
+
+References: [Next after execution limits](https://nextjs.org/docs/app/api-reference/functions/after),
+[OWASP logging exclusions](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html),
+[OWASP session transport](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 
 Security reference: [OWASP Forgot Password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
 

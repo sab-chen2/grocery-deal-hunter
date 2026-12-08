@@ -15,10 +15,53 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Deployment Mission - Vercel Integration Assessment
+
+Status: ASSESSED; implementation/provisioning NOT AUTHORIZED. App hosting target is
+Vercel; retain Azure PostgreSQL Flexible Server and existing ACS, no other DB provider.
+
+- [x] Assess Node26/Next Node functions, Prisma RC/native Argon2, build and CI compatibility.
+- [x] Verify public personal GitHub repo; document conditional Hobby eligibility and
+  Pro/Static IP recommendation for restricted Azure PostgreSQL public TLS access.
+- [x] Document exact settings/env/previews/cookies/header trust, pool limits and email
+  lifecycle risks, direct migration job, hosted pricing seed blocker, costs and rollback.
+- [ ] Confirm Azure DB quota/region and approve public allowlist vs verified private route
+  and budget. B1ms cannot use Azure built-in PgBouncer; GP/pooling costs need approval.
+- [ ] Separately authorize bounded-pool/hosted-seed preparation and Vercel-native runtime,
+  TLS/headers/concurrency/delivery/live acceptance validation. No provisioning/deployment.
+
+Only DEPLOYMENT_PLAN, HANDOFF and this document changed in assessment. No application,
+dependency/schema/env/DB changes, new runtime tests or deployment/commit/push/merge.
+Prior local results below remain historical, not Vercel platform proof.
+
+## Deployment Mission 2 - Application Deployment Configuration (historical App Service target)
+
+Status: IMPLEMENTED LOCALLY; Linux CI and Azure acceptance PENDING. No provisioning.
+
+- [x] Node engines >=26.4.0 <27; .node-version unchanged. Lockfile root metadata only;
+  all dependency resolutions preserved.
+- [x] Standalone config, explicit native Argon2 tracing, filtered relocatable packaging
+  with public/static assets and secret checks. Startup node server.js, platform PORT and
+  HOSTNAME documented; migrations kept out of runtime artifact/startup.
+- [x] Existing Ubuntu CI extended with relocated production startup/native/Prisma/auth/
+  pricing/static/font/image/cache checks and Linux ZIP upload; no deployment/OIDC activation.
+- [x] DEPLOYMENT_PLAN documents Portal/private DB/migration runner/OIDC/env/costs/rollback.
+- [x] Local lint/typecheck/build, 118 frontend and 219 auth tests, packaging regression
+  and artifact inspection pass. Existing isolated DB reused; no DB creation/migration.
+- [ ] Execute Linux CI after separately approved push; validate relocated artifact startup.
+- [ ] Provision approved staging topology and validate Azure runtime/private TLS/ingress,
+  delivery and live auth/shopping acceptance. No resources/emails/deploys this mission.
+
 ## Auth Mission 3 - Secure Password Recovery
 
-Status: IN PROGRESS - implementation and Phase 3.3 isolated database validation passed;
-active development migration and live/browser acceptance await separate approval.
+Status: IN PROGRESS - implementation, isolated validation and Phase 3.4 development
+migration passed. Mission 3.5 live/browser acceptance is prepared, awaiting approval.
+
+Environment reconfirmation completed in 3.4.1: .env drift was trailing-newline formatting
+only, .env.local unchanged; read-only target/schema/data validation passed. Auth 3.5
+subsequently started but remains blocked on an unused dedicated address and browser
+control; supplied address already belongs to a pre-existing account. No sends or account/
+session changes. See HANDOFF; deployment preparation does not complete live acceptance.
 
 - [x] Inspect User, Session, verification tokens, Azure helper, validation, rate limits,
   Origin protection, migration workflow and login/session call sites.
@@ -26,7 +69,8 @@ active development migration and live/browser acceptance await separate approval
   identify reset/login concurrency requirement. See SYSTEM_DESIGN for approval scope.
 - [x] Obtain approval for additive reset-token schema, implementation and concurrency fix.
 - [x] Generate/review additive migration 20261208T0214_add_password_reset from current
-  merged head. Contract, snapshot and graph checks pass; applied ONLY to approved isolated DB.
+  merged head. Contract, snapshot and graph checks pass; separately approved applications
+  to isolated and active development DBs complete. No shared/production migration.
 - [x] Implement generic request, secure issuance/replacement, atomic reset/session
   revocation and shared-lock session creation with stale-password protection.
 - [x] Preserve email verification and passwordless legacy policy; reuse existing Azure,
@@ -40,17 +84,25 @@ active development migration and live/browser acceptance await separate approval
 - [x] All 41 pending DB tests plus one new real-transaction rollback test pass (42 DB
   tests): concurrency, recovery, session isolation and old/new password authentication.
 - [ ] Interactive desktop/mobile/keyboard acceptance after approval.
-- [ ] Separately approve development migration and live email testing. Never revoke
-  actual user sessions during development tests; no commit/push/merge automatically.
+- [x] Phase 3.4 approved active development migration: validated OID 16740, sole pending
+  path, additive operations, all 18 table counts/row fingerprints and token constraints.
+- [x] 22 safe HTTP smoke checks pass; server remains healthy without restart. No live
+  account creation/email/session revocation. No full suite rerun for doc/preparation work.
+- [x] Prepare dedicated-account Mission 3.5 acceptance sequence and production assessment
+  in SYSTEM_DESIGN. Document raw health-error logging and unverified infrastructure gates.
+- [ ] Explicit approval for dedicated account/address, bounded real email sends and ONLY
+  that account's test-session revocation. Never revoke pre-existing real sessions.
 
 Phase 3.3 actual results: 117 frontend + 219 Vitest tests pass (336 total), including
 all 42 DB tests; no failures/skips/exclusions. Lint, typecheck, migration checks, build
 (24 pages/routes) and diff checks pass. Migration applied only to grocery_auth_m211_20261206;
 no pending migrations there. All pre-existing non-rate-limit row fingerprints preserved;
 seven isolated rate-limit test rows added. See HANDOFF for baseline/final counts.
-Active development DB was inspected read-only: prior verification head, only reset
-migration pending, reset table absent. No development/shared/production migration,
-real email, actual user-session revocation, new dependency or commit/push/merge.
+Phase 3.4 development migration now applied: no pending migrations, reset table empty,
+two accounts/one existing session, 16 products/20 profiles/285 offers and all other rows
+unchanged. HTTP page/API/header/origin smoke passes (22). No shared/production migration,
+real email, actual user-session revocation, new dependency or commit/push/merge in this phase.
+Mission 3 implementation/isolated validation committed separately as ce54bfb.
 
 ## Auth Mission 2.2 - Complete Email Verification Workflow
 
