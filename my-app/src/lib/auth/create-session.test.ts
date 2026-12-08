@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "../../prisma/db";
-import { createUser } from "./register-user";
+import { createVerifiedUser as createUser } from "../../../tests/helpers/verified-user";
 import { createSession } from "./create-session";
 import { hashSessionToken } from "./session-token";
 import { hashPassword } from "./password";
@@ -20,7 +20,7 @@ describe("createSession database integration", () => {
       userId = user.userId;
 
       const beforeCreation = Date.now();
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
       const afterCreation = Date.now();
 

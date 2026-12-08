@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "../../prisma/db";
-import { createUser } from "./register-user";
+import { createVerifiedUser as createUser } from "../../../tests/helpers/verified-user";
 import { authenticateUser } from "./authenticate-user";
 import { hashPassword } from "./password";
 
@@ -22,8 +22,9 @@ describe("authenticateUser database integration", () => {
       expect(authenticatedUser).toEqual({
         userId,
         email,
+        passwordHash,
       });
-      expect(authenticatedUser).not.toHaveProperty("passwordHash");
+      expect(authenticatedUser?.passwordHash).toBe(passwordHash);
     } finally {
       if (userId !== undefined) {
         await db.orm.public.User.where({ userId }).delete();

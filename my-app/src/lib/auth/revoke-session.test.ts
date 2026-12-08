@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "../../prisma/db";
-import { createUser } from "./register-user";
+import { createVerifiedUser as createUser } from "../../../tests/helpers/verified-user";
 import { createSession } from "./create-session";
 import { findSessionByToken } from "./find-session";
 import { revokeSession } from "./revoke-session";
@@ -20,7 +20,7 @@ describe("revokeSession database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       // Verify the session works before revocation.
@@ -80,7 +80,7 @@ describe("revokeSession database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       await expect(

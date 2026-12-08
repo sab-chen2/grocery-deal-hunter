@@ -10,11 +10,11 @@ export async function getSessionUser(token: string) {
   }
 
   const user = await db.orm.public.User
-    .select("userId", "email")
+    .select("userId", "email", "emailVerifiedAt")
     .where({ userId: session.userId })
     .first();
 
-  if (!user) {
+  if (!user?.emailVerifiedAt) {
     return null;
   }
 
