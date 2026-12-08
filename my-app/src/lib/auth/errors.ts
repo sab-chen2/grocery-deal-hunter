@@ -15,3 +15,6 @@ export function isDuplicateEmailError(error: unknown): boolean {
 export class UnverifiedEmailError extends Error {
   constructor() { super('Email verification is required.'); this.name = 'UnverifiedEmailError'; }
 }
+export class StaleCredentialsError extends Error {
+  constructor() { super('Credentials changed. Sign in again.'); }
+}

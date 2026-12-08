@@ -19,7 +19,7 @@ describe("getSessionUser database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       const result = await getSessionUser(session.token);
@@ -64,7 +64,7 @@ describe("getSessionUser database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       await db.orm.public.Session

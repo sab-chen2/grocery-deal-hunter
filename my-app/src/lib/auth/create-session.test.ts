@@ -20,7 +20,7 @@ describe("createSession database integration", () => {
       userId = user.userId;
 
       const beforeCreation = Date.now();
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
       const afterCreation = Date.now();
 

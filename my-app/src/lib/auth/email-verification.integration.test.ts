@@ -39,11 +39,11 @@ it('stores only a hash for 30 minutes and allows auth only after single-use veri
   expect(new Date(stored!.expiresAt).getTime() - new Date(stored!.createdAt).getTime()).toBe(30 * 60 * 1000);
   expect((await db.orm.public.User.where({ userId }).first())?.emailVerifiedAt).toBeNull();
   await expect(authenticateUser(email, 'FixturePassword123!')).rejects.toBeInstanceOf(UnverifiedEmailError);
-  await expect(createSession(userId)).rejects.toBeInstanceOf(UnverifiedEmailError);
+  await expect(createSession(userId, (await db.orm.public.User.where({ userId }).first())!.passwordHash!)).rejects.toBeInstanceOf(UnverifiedEmailError);
   expect(await consumeVerificationToken(token)).toBe(true);
   expect(await consumeVerificationToken(token)).toBe(false);
-  expect(await authenticateUser(email, 'FixturePassword123!')).toEqual({ userId, email });
-  const session = await createSession(userId);
+  expect(await authenticateUser(email, 'FixturePassword123!')).toMatchObject({ userId, email });
+  const session = await createSession(userId, (await db.orm.public.User.where({ userId }).first())!.passwordHash!);
   expect(await getSessionUser(session.token)).toEqual({ userId, email });
 }));
 

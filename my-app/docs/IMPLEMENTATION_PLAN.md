@@ -15,6 +15,43 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Auth Mission 3 - Secure Password Recovery
+
+Status: IN PROGRESS - implementation and Phase 3.3 isolated database validation passed;
+active development migration and live/browser acceptance await separate approval.
+
+- [x] Inspect User, Session, verification tokens, Azure helper, validation, rate limits,
+  Origin protection, migration workflow and login/session call sites.
+- [x] Propose dedicated PasswordResetToken table and API/security/frontend contracts;
+  identify reset/login concurrency requirement. See SYSTEM_DESIGN for approval scope.
+- [x] Obtain approval for additive reset-token schema, implementation and concurrency fix.
+- [x] Generate/review additive migration 20261208T0214_add_password_reset from current
+  merged head. Contract, snapshot and graph checks pass; applied ONLY to approved isolated DB.
+- [x] Implement generic request, secure issuance/replacement, atomic reset/session
+  revocation and shared-lock session creation with stale-password protection.
+- [x] Preserve email verification and passwordless legacy policy; reuse existing Azure,
+  Argon2id, rate-limit/Origin protections and secure token fragment handling.
+- [x] Implement forgot/inbox/reset/success/recovery pages and login link using auth styles.
+- [x] Obtain explicit approval to apply new migration to existing isolated
+  grocery_auth_m211_20261206; mock Azure and use disposable test account/session fixtures.
+- [x] Mocked/non-DB tests: token/SQL conditions, safe delivery/retry, enumeration, Origin,
+  throttling, stale-login rejection, frontend states/guards and auth/guest regressions.
+- [x] Lint, generated-route typecheck, migration checks and production build.
+- [x] All 41 pending DB tests plus one new real-transaction rollback test pass (42 DB
+  tests): concurrency, recovery, session isolation and old/new password authentication.
+- [ ] Interactive desktop/mobile/keyboard acceptance after approval.
+- [ ] Separately approve development migration and live email testing. Never revoke
+  actual user sessions during development tests; no commit/push/merge automatically.
+
+Phase 3.3 actual results: 117 frontend + 219 Vitest tests pass (336 total), including
+all 42 DB tests; no failures/skips/exclusions. Lint, typecheck, migration checks, build
+(24 pages/routes) and diff checks pass. Migration applied only to grocery_auth_m211_20261206;
+no pending migrations there. All pre-existing non-rate-limit row fingerprints preserved;
+seven isolated rate-limit test rows added. See HANDOFF for baseline/final counts.
+Active development DB was inspected read-only: prior verification head, only reset
+migration pending, reset table absent. No development/shared/production migration,
+real email, actual user-session revocation, new dependency or commit/push/merge.
+
 ## Auth Mission 2.2 - Complete Email Verification Workflow
 
 Status: IN PROGRESS - approved development migration and Phase 3 implementation complete;

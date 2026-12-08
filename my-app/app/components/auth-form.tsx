@@ -214,6 +214,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         </button>
       </form>
 
+      {!signup && <p className="auth-switch"><Link href="/forgot-password">Forgot password?</Link></p>}
+
       <p className="auth-switch">
         {signup ? 'Already have an account? ' : 'New here? '}
 

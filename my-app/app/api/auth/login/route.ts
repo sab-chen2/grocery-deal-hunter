@@ -6,7 +6,7 @@ import { authenticateUser } from "@/src/lib/auth/authenticate-user";
 import { checkRateLimit } from "@/src/lib/rate-limit/check-rate-limit";
 import { getClientIdentifier } from "@/src/lib/rate-limit/client-identifier";
 import { validateOrigin } from "@/src/lib/security/validate-origin";
-import { UnverifiedEmailError } from '@/src/lib/auth/errors';
+import { StaleCredentialsError, UnverifiedEmailError } from '@/src/lib/auth/errors';
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
@@ -85,12 +85,12 @@ try {
     );
   }
 
-    const session = await createSession(user.userId);
+    const session = await createSession(user.userId, user.passwordHash);
 
     const response = NextResponse.json(
       {
         message: "Login successful",
-        user,
+        user: { userId: user.userId, email: user.email },
       },
       {
         status: 200,
@@ -109,6 +109,8 @@ try {
     return response;
 
     } catch (error) {
+      if (error instanceof StaleCredentialsError) return NextResponse.json(
+        { error: 'Invalid email or password' }, { status: 401, headers: NO_STORE_HEADERS });
       if (error instanceof UnverifiedEmailError) return NextResponse.json(
         { error: 'Verify your email before signing in.', code: 'EMAIL_UNVERIFIED' },
         { status: 403, headers: NO_STORE_HEADERS });

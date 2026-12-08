@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'290eb7c12ac283cb52db859844d2ed9f160c7b2698da4f6e599bf8dd3c9cefa9'>;
+  StorageHashBase<'b85674f4f78135e35826ab4aab3197c9f57be6b256786052b4ddf0a5dd49c2a0'>;
 export type ExecutionHash =
   ExecutionHashBase<'4ee268f5c0e958160548c28a6033a1d573d1bc5700d040b00931ca418f9a377d'>;
 export type ProfileHash =
@@ -298,6 +298,12 @@ export type FieldOutputTypes = {
       readonly quantity: CodecTypes['pg/int4@1']['output'];
       readonly searchTerm: CodecTypes['pg/text@1']['output'];
     };
+    readonly PasswordResetToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Price: {
       readonly observedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly priceId: CodecTypes['pg/int4@1']['output'];
@@ -453,6 +459,12 @@ export type FieldInputTypes = {
       readonly listItemId: CodecTypes['pg/int4@1']['input'];
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly searchTerm: CodecTypes['pg/text@1']['input'];
+    };
+    readonly PasswordResetToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Price: {
       readonly observedAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -610,6 +622,12 @@ export type StorageColumnTypes = {
       readonly quantity: CodecTypes['pg/int4@1']['output'];
       readonly searchTerm: CodecTypes['pg/text@1']['output'];
     };
+    readonly PasswordResetToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly tokenHash: CodecTypes['pg/text@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
+    };
     readonly Price: {
       readonly observedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly priceId: CodecTypes['pg/int4@1']['output'];
@@ -765,6 +783,12 @@ export type StorageColumnInputTypes = {
       readonly listItemId: CodecTypes['pg/int4@1']['input'];
       readonly quantity: CodecTypes['pg/int4@1']['input'];
       readonly searchTerm: CodecTypes['pg/text@1']['input'];
+    };
+    readonly PasswordResetToken: {
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly expiresAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly tokenHash: CodecTypes['pg/text@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly Price: {
       readonly observedAt: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -943,6 +967,14 @@ export namespace Models {
     matches: public_ProductMatch[];
     readonly [RelationKeys]?: 'list' | 'matches';
   };
+  export type public_PasswordResetToken = {
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    expiresAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    tokenHash: CodecTypes['pg/text@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
   export type public_Price = {
     observedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     priceId: CodecTypes['pg/int4@1']['output'];
@@ -1065,6 +1097,7 @@ export namespace Models {
     followedStores: public_FollowedStore[];
     groceryLists: public_GroceryList[];
     locations: public_UserLocation[];
+    passwordResetToken: public_PasswordResetToken | null;
     sessions: public_Session[];
     readonly [RelationKeys]?:
       | 'emailVerificationToken'
@@ -1073,6 +1106,7 @@ export namespace Models {
       | 'followedStores'
       | 'groceryLists'
       | 'locations'
+      | 'passwordResetToken'
       | 'sessions';
   };
   export type public_UserLocation = {
@@ -1104,6 +1138,7 @@ export declare const models: {
     FollowedStore: Models.public_FollowedStore;
     GroceryList: Models.public_GroceryList;
     GroceryListItem: Models.public_GroceryListItem;
+    PasswordResetToken: Models.public_PasswordResetToken;
     Price: Models.public_Price;
     PricingProfile: Models.public_PricingProfile;
     Product: Models.public_Product;
@@ -1585,6 +1620,48 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'GroceryList';
                     readonly columns: readonly ['listId'];
+                  };
+                },
+              ];
+            };
+            readonly PasswordResetToken: {
+              columns: {
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly expiresAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly tokenHash: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['userId'] };
+              uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PasswordResetToken';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['userId'];
                   };
                 },
               ];
@@ -2364,6 +2441,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'GroceryListItem';
     };
+    readonly PasswordResetToken: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PasswordResetToken';
+    };
     readonly Price: { readonly namespace: 'public' & NamespaceId; readonly model: 'Price' };
     readonly PricingProfile: {
       readonly namespace: 'public' & NamespaceId;
@@ -2826,6 +2907,53 @@ type ContractBase = Omit<
                 readonly listItemId: { readonly column: 'listItemId' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly searchTerm: { readonly column: 'searchTerm' };
+              };
+            };
+          };
+          readonly PasswordResetToken: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PasswordResetToken';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -3597,6 +3725,18 @@ type ContractBase = Omit<
                   readonly model: 'UserLocation';
                 };
                 readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly passwordResetToken: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PasswordResetToken';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['userId'];
                   readonly targetFields: readonly ['userId'];

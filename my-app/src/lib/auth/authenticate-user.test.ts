@@ -22,8 +22,9 @@ describe("authenticateUser database integration", () => {
       expect(authenticatedUser).toEqual({
         userId,
         email,
+        passwordHash,
       });
-      expect(authenticatedUser).not.toHaveProperty("passwordHash");
+      expect(authenticatedUser?.passwordHash).toBe(passwordHash);
     } finally {
       if (userId !== undefined) {
         await db.orm.public.User.where({ userId }).delete();

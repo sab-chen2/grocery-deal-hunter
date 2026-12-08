@@ -20,7 +20,7 @@ describe("revokeSession database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       // Verify the session works before revocation.
@@ -80,7 +80,7 @@ describe("revokeSession database integration", () => {
       const user = await createUser(email, passwordHash);
       userId = user.userId;
 
-      const session = await createSession(userId);
+      const session = await createSession(userId, passwordHash);
       sessionId = session.sessionId;
 
       await expect(

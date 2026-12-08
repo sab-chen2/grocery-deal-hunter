@@ -1,4 +1,5 @@
 
+import 'server-only';
 import { findUserByEmail } from "./find-user";
 import { verifyPassword } from "./password";
 import { UnverifiedEmailError } from './errors';
@@ -30,6 +31,8 @@ export async function authenticateUser(
   return {
     userId: user.userId,
     email: user.email,
+    // Server-only evidence for the locked session-creation recheck. Never serialize.
+    passwordHash: user.passwordHash,
   };
 }
 
