@@ -4,13 +4,15 @@
 import Link from 'next/link';
 import { useState, useRef, type FormEvent } from 'react';
 import { readCredentials } from '@/src/lib/auth/validation';
+import { useRouter } from 'next/navigation';
+import { rememberVerificationEmail } from '@/src/verification-state';
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const signup = mode === 'signup';
+  const router = useRouter();
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
 
   const submitting = useRef(false);
@@ -21,7 +23,6 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     if (submitting.current) return;
 
     setError('');
-    setMessage('');
 
     const form = event.currentTarget;
     const result = readCredentials(new FormData(form), signup);
@@ -62,6 +63,14 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
             break;
 
           case 403:
+            if (!signup) {
+              const body = await response.json().catch(() => null);
+              if (body?.code === 'EMAIL_UNVERIFIED') {
+                rememberVerificationEmail(result.email);
+                router.push('/verify-email');
+                return;
+              }
+            }
             setError('This page’s address could not be verified. Open the site at its approved address and try again.');
             break;
 
@@ -80,9 +89,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       setShowPassword(false);
 
       if (signup) {
-        setMessage(
-          'Registration request processed. If eligible, an account may have been created. You may now try logging in.'
-        );
+        rememberVerificationEmail(result.email, 60);
+        router.push('/verify-email');
       } else {
         window.location.replace('/');
       }
@@ -114,7 +122,6 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         aria-busy={pending}
         onChange={() => {
           setError('');
-          setMessage('');
         }}
       >
         <div className="auth-field">
@@ -189,12 +196,6 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         {error && (
           <p className="auth-feedback error" role="alert">
             {error}
-          </p>
-        )}
-
-        {message && (
-          <p className="auth-feedback" role="status">
-            {message}
           </p>
         )}
 

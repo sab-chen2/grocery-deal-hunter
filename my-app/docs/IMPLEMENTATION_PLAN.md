@@ -15,40 +15,53 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
-## Auth Mission 2.2 ? Complete Email Verification Workflow
+## Auth Mission 2.2 - Complete Email Verification Workflow
 
-Status: IN PROGRESS ? Phase 2 implemented and offline checks pass; stopped before DB writes.
+Status: IN PROGRESS - approved development migration and Phase 3 implementation complete;
+live end-to-end and desktop/mobile browser acceptance await approval.
 
 - [x] Phase 1: inspect architecture and obtain schema/existing-account policy approval.
 - [x] Add nullable User.emailVerifiedAt and one-current-hash-per-user token model.
 - [x] Emit contract/snapshot and generate additive migration from existing merged head;
-  migration graph/artifact checks pass. No migration applied or historic file changed.
+  migration graph/artifact checks pass; applied to the approved isolated and development DBs.
+  No historical migration files changed.
 - [x] Signup stores an unverified account and hashed 30-minute token atomically, then
   schedules existing Azure delivery. Duplicates keep generic responses/passwords.
 - [x] Verification/resend POST endpoints; shared User-first locking, conditional expiry
   consumption, rollback, single use, replacement invalidation and safe resend recovery.
 - [x] POST-only consumption and fragment URLs protect against simple link-scanner GETs;
-  explicit frontend confirmation/fragment stripping remains Phase 3.
+  frontend confirmation/fragment stripping implemented in Phase 3.
 - [x] Gate correct-password login, direct session creation and authenticated cookie use
   on verified email. No automatic login or data/session deletion.
 - [x] Keep Origin/Argon2id/session protections; add HMAC-backed resend/cooldown/verify
   counters and non-enumerating responses. Production identity uses a secure restrictive
   shared fallback or explicitly trusted-ingress x-real-ip, never arbitrary chains.
 - [x] Offline/mocked tests plus updated verified auth fixtures; lint/typecheck/build pass.
-- [ ] Approved isolated test DB: apply existing/new migrations and verify real transactions,
+- [x] Approved isolated test DB: apply existing/new migrations and verify real transactions,
   concurrent consumption/resend, expiry, duplicates, delivery recovery and auth regressions.
-- [ ] Separately approved named-target rollout and account-session revocation; preserve
+- [x] Separately approved active development migration: verify target/sole pending migration,
+  preserve all existing counts/row fingerprints, confirm two existing users remain NULL.
+- [ ] Separately approved production rollout and account-session revocation; preserve
   anonymous sessions, existing accounts/passwords and all grocery data.
-- [ ] Phase 3 UI: check-inbox/resend/cooldown, explicit confirmation, success/expired views,
-  EMAIL_UNVERIFIED login handling and responsive acceptance. Not started in Phase 2.
+- [x] Phase 3 UI: check-inbox/resend/cooldown, explicit confirmation, success/expired views,
+  EMAIL_UNVERIFIED login recovery, accessible loading/errors and existing responsive layout.
+- [ ] Phase 3 desktop/tablet/mobile and keyboard browser acceptance; live end-to-end testing
+  only after approval. Chrome automation was not approved; no browser result claimed.
 - [ ] Real email verification only after explicit approval; user reports Azure link fixed.
 
-Local results: 84 frontend + 137 Vitest passed; 25 database integration failures against
-an intentionally blocked URL, no successful DB access. Final focused suite 66 passed;
-production build generates 18 pages. New migration: 20261207T0359_add_email_verification.
+Phase 2.1: 84 frontend + 169 Vitest passed, including all 25 formerly blocked tests
+and seven additional DB-backed checks (32 DB tests total). Account/grocery/session
+preservation fixtures survived the additive migration and complete test suite unchanged.
+Lint, typecheck and production build passed (18 pages). New migration:
+20261207T0359_add_email_verification. Test DB: grocery_auth_m211_20261206, retained.
 Exact execution/limitations are in HANDOFF; current architecture is in SYSTEM_DESIGN.
-No database creation/application/revocation or real send. User requested a local commit;
-no push or merge is authorized.
+Phase 3: 101 frontend + 169 Vitest tests pass (270 total, including 32 isolated DB tests).
+Lint, typecheck and production build pass. New frontend coverage includes signup/login
+navigation, generic resend/cooldown, explicit consumption, token URL cleanup, invalid/used
+links, retry/loading states and duplicate guards. Existing Azure failure/resend recovery
+and auth/guest regressions pass with mocked Azure. No dependencies or new migrations added.
+The approved development migration is applied; no pending migrations and all data preserved.
+No shared/production migration, existing-session revocation or real send. No commit/push/merge.
 
 ## Auth Mission 2.1 — Azure Email Service Integration
 

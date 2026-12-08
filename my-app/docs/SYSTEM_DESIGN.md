@@ -1,9 +1,10 @@
 # GroceryHunter — System Design
 
-## Auth Mission 2.2 ? Phase 2 backend implementation
+## Auth Mission 2.2 - Email verification workflow
 
-Status: backend and offline migration artifacts implemented; no database application
-or session revocation. Phase 3 UI and approved live-DB verification remain pending.
+Status: backend, isolated DB validation and Phase 3 frontend implemented. The explicitly
+approved migration is applied to the active development database. Live end-to-end and
+desktop/mobile browser acceptance remain pending approval; no sessions were revoked.
 
 ### Schema and migration
 
@@ -20,8 +21,11 @@ Migration 20261207T0359_add_email_verification goes from combined head
 It contains four additive operations: create token table, add nullable verification
 column, add unique hash constraint, add cascading User foreign key. The table also
 has primary/expiry constraints. All seven historical migration packages are unchanged.
-Generated migration and graph checks pass. No session deletion, data backfill, reset,
-migration application or database creation was performed or added to this migration.
+Generated migration and graph checks pass. No session deletion, data backfill or reset
+is part of this migration. It is applied to the approved grocery_auth_m211_20261206 test
+DB and, under separate approval, the validated active development target. All 17 existing
+table counts and row fingerprints were preserved; both development users remain NULL.
+No shared/production database was migrated. See HANDOFF for execution results.
 
 ### Tokens and concurrency
 
@@ -38,7 +42,7 @@ updating emailVerifiedAt in one transaction. Expiry uses clock_timestamp() after
 waiting for the user lock. A missing/replaced/expired token cannot update the user.
 A failed or zero-row final update throws, rolling back token deletion. All issuance/
 consumption paths use the User-then-token lock order; concurrent callers must recheck
-state under the lock. Database concurrency tests are authored but not yet run safely.
+state under the lock. Database consumption/resend concurrency tests passed in Phase 2.1.
 
 ### Backend contracts and delivery
 
@@ -60,11 +64,33 @@ no account deletion/automatic retry occurs. The current token expires normally.
 
 URLs come only from canonical APP_ORIGIN, HTTPS in production; HTTP is allowed only
 for local development origins. Tokens use /verify-email#token=..., never query strings
-or HTTP path parameters. The future Phase 3 page must strip the fragment from history,
-keep the token in memory, require explicit user confirmation before POST, use no-store/
-no-referrer and omit token analytics/logging. Phase 2 does not add this page: links and
-existing frontend status handling are not a complete usable verification UI yet.
-Do not release this backend alone as the completed workflow.
+or HTTP path parameters. The Phase 3 page strips the fragment from browser history,
+keeps the token only in client memory and requires explicit confirmation before POST.
+Verification pages use no-referrer/noindex headers and no token logging or analytics;
+verification requests use no-store. GET or page loading never consumes a token.
+
+### Frontend workflow
+
+AuthForm retains password validation and its synchronous duplicate-submit guard.
+Generic signup success navigates to /verify-email, as does the authenticated-password
+EMAIL_UNVERIFIED login response. Other auth errors retain their generic handling.
+Only normalized email and a resend deadline enter tab-scoped sessionStorage, with
+an in-memory fallback when storage is unavailable. Passwords and tokens are never stored.
+Existing guest storage and normal successful login/logout behavior are preserved.
+
+/verify-email uses the existing responsive auth layout, labeled email input, inbox/spam
+instructions and an inline decorative envelope icon. Resend uses the existing endpoint,
+generic eligibility feedback, loading/error announcements and a 60-second initial
+cooldown. Server Retry-After controls subsequent cooldowns; server counters remain
+authoritative. Editing an address does not bypass the current browser cooldown.
+
+A valid fragment token offers Verify My Account. Query-string or malformed tokens open
+recovery, and expired/used POST responses share an invalid-link message. Temporary
+failures retain the in-memory token for manual retry; refresh requires reopening the
+original email or requesting another link. Duplicate requests are guarded synchronously.
+Successful POST clears pending state and replaces navigation with /verify-email/success,
+offering Continue to Sign In without creating a session. Direct visits to this generic
+success page disclose no account state and grant no authentication.
 
 Next after is best-effort and not a durable queue. Register/resend declare maxDuration
 90 seconds; Azure has a 60-second abort signal. Confirm the host supports that budget.
@@ -83,7 +109,7 @@ Registration retains five/hour/client. Resend adds five/15 minutes/client, three
 per normalized email and one/minute per email; verify adds 20/15 minutes/client.
 All use existing HMAC-keyed RateLimit rows. Email counters apply before lookup for
 unknown and verified addresses too; status/cooldown does not reveal account existence.
-The future browser countdown supplements server limits. Public bodies never contain
+The browser countdown supplements server limits. Public bodies never contain
 raw tokens, hashes or account lookup results. Provider latency is outside generic
 registration/resend responses; no account-dependent send errors reach the response.
 
@@ -114,11 +140,21 @@ require explicit approval. Current backend expects the new contract; do not depl
 against an unmigrated database. User reports DomainNotLinked resolved; no real send
 was attempted to reverify that report during Phase 2.
 
-Tests: all 84 frontend tests and 137 Vitest tests passed in the full run; 25 DB tests
-failed connection to intentionally blocked localhost port 1 (20 existing, five new).
-Final focused run: 66 passed. Lint (zero warnings), typecheck, production build (18 pages)
-and migration graph/artifact checks passed. Real PostgreSQL single-use/concurrency,
-expiry, auth-after-verification and migration behavior remain unverified. See HANDOFF.
+Phase 2.1 validation: 84 frontend and 169 Vitest tests passed, including all 25 formerly
+blocked DB tests plus seven new DB-backed checks (32 DB tests total). Real PostgreSQL
+single-use/concurrency, expiry/replacement, auth restrictions, model constraints, mocked
+Azure failure/resend recovery and restrictive production rate limits passed. Seven
+pre-migration account/grocery/session fixtures remained unchanged after migration/tests;
+existing user's emailVerifiedAt is NULL. Lint, typecheck, production build (18 pages)
+and migration graph/artifact checks passed. No real Azure delivery check was performed.
+
+Approved development rollout: .env.local matched the validated target and OID before
+applying the sole pending migration. Current combined head is 290eb7c... with no pending
+migrations. Existing counts and row fingerprints match; the new token table is empty.
+Phase 3 automated coverage passes; interactive acceptance and coordinated session rollout
+remain release prerequisites.
+The older .env fallback target has three pending migrations and was not modified.
+No existing sessions were revoked. See HANDOFF for actual execution and approval scope.
 
 Security references: [OWASP email verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
 and [Next after durability](https://nextjs.org/docs/app/api-reference/functions/after).

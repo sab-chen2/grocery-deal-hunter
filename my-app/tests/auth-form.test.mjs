@@ -12,6 +12,8 @@ test('auth form distinguishes forbidden addresses from server outages and preser
         globalThis.fetch = async () => new Response('{}', { status });
         const harness = loadComponent('../app/components/auth-form.tsx', {
           'next/link': { default: 'link' },
+          'next/navigation': { useRouter: () => ({ push() {} }) },
+          '@/src/verification-state': { rememberVerificationEmail() {} },
           '@/src/lib/auth/validation': { readCredentials: () => ({ email: 'test@example.invalid', password: 'fixture-password' }) },
         });
         const render = () => harness.render(harness.exports.default, { mode });
@@ -28,3 +30,25 @@ test('auth form distinguishes forbidden addresses from server outages and preser
     globalThis.FormData = OriginalFormData;
   }
 });
+
+for (const mode of ['signup', 'login']) {
+  test(`${mode} directs pending verification to the dedicated page without storing a password`, async () => {
+    const originalFetch = globalThis.fetch, OriginalFormData = globalThis.FormData;
+    const routes = [], remembered = [];
+    let resets = 0;
+    try {
+      globalThis.FormData = class { constructor() { return new OriginalFormData(); } };
+      globalThis.fetch = async () => new Response(JSON.stringify({ code: 'EMAIL_UNVERIFIED' }), { status: mode === 'signup' ? 200 : 403 });
+      const harness = loadComponent('../app/components/auth-form.tsx', {
+        'next/link': { default: 'link' }, 'next/navigation': { useRouter: () => ({ push: path => routes.push(path) }) },
+        '@/src/verification-state': { rememberVerificationEmail: (...args) => remembered.push(args) },
+        '@/src/lib/auth/validation': { readCredentials: () => ({ email: 'submitted@example.invalid', password: 'fixture-password' }) },
+      });
+      const tree = harness.render(harness.exports.default, { mode });
+      await nodes(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault() {}, currentTarget: { reset() { resets++; } } });
+      assert.deepEqual(routes, ['/verify-email']);
+      assert.deepEqual(remembered[0], mode === 'signup' ? ['submitted@example.invalid', 60] : ['submitted@example.invalid']);
+      assert.equal(resets, mode === 'signup' ? 1 : 0);
+    } finally { globalThis.fetch = originalFetch; globalThis.FormData = OriginalFormData; }
+  });
+}
