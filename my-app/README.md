@@ -37,6 +37,33 @@ GET /api/stores with no query parameters preserves develop's database catalog re
 
 Use Node 26.4.0 from .node-version and npm ci with the committed lockfile. npm test now runs test:frontend (offline Node tests) and test:auth (Vitest, including real PostgreSQL integration). For the latter, supply DATABASE_URL for a dedicated migrated test database, a test-only RATE_LIMIT_SECRET and APP_ORIGIN; never use the application's configured database. CI provisions its own disposable PostgreSQL service and applies migrations before tests. Builds still require network access for existing Google Fonts.
 
+## Transactional email (Auth Mission 2.1)
+
+Set `AZURE_COMMUNICATION_CONNECTION_STRING` and `AZURE_EMAIL_SENDER` in ignored
+`.env.local` (empty placeholders are in `.env.example`). Use the MailFrom address
+of the verified email domain connected to the Communication Services resource.
+These variables are server-only; never prefix them with `NEXT_PUBLIC_`.
+
+Server code can call `sendEmail({ recipient, subject, plainText, html })` from
+`src/lib/email/send-email.ts`. It waits for Azure's `Succeeded` status and throws
+sanitized errors for missing configuration, invalid input or unsuccessful operations.
+Provider success means submission, not confirmed inbox delivery. A timeout or error
+may leave delivery unknown; avoid automatic retries that could duplicate emails.
+Signup/login do not send email yet; verification tokens and recovery are future work.
+
+After explicit approval to send a real email, run from `my-app`:
+
+```powershell
+npm.cmd run email:test -- --to recipient@example.com
+```
+
+This development-only CLI loads `.env.local` using Next.js precedence, preserving
+shell overrides. It requires an explicit recipient and an interactive `SEND`
+confirmation, then sends one fixed test message with text and HTML. There is no HTTP
+test endpoint. Check inbox/spam after Azure accepts the message. Automated email
+tests mock Azure; script guard tests cannot send. Avoid Azure verbose logging with
+real credentials or message content.
+
 ## First-time setup
 
 You do not need to download Next.js separately or install it globally. This repository already contains the app; installing its dependencies will install Next.js, React, TypeScript, and the other required packages locally.

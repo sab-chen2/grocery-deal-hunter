@@ -1,8 +1,38 @@
 import "dotenv/config";
 import { createHmac, randomUUID } from "node:crypto";
 import { rateLimitDb } from "./db";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkRateLimit } from "./check-rate-limit";
+import { NextRequest } from 'next/server';
+import { getClientIdentifier } from './client-identifier';
+
+afterEach(() => vi.unstubAllEnvs());
+
+it('shares restrictive production counters despite spoofed client headers', async () => {
+  vi.stubEnv('NODE_ENV', 'production'); vi.stubEnv('TRUSTED_CLIENT_IP_HEADER', '');
+  const scope = `validation:${randomUUID()}:`;
+  const identifiers: string[] = [];
+  const allowed: boolean[] = [];
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const request = new NextRequest('https://groceries.example', { headers: {
+      'x-real-ip': `192.0.2.${attempt + 1}`, 'x-forwarded-for': `198.51.100.${attempt + 1}`,
+    } });
+    const identifier = getClientIdentifier(request);
+    identifiers.push(identifier);
+    allowed.push((await checkRateLimit('resend-client', scope + identifier)).allowed);
+  }
+  expect(new Set(identifiers).size).toBe(1);
+  expect(allowed).toEqual([true, true, true, true, true, false]);
+});
+
+it.each([
+  ['resend-email', 3], ['verification-cooldown', 1], ['verify', 20],
+] as const)('enforces the %s policy against PostgreSQL', async (policy, maximum) => {
+  const identifier = `validation:${randomUUID()}`;
+  for (let attempt = 0; attempt < maximum; attempt++) expect((await checkRateLimit(policy, identifier)).allowed).toBe(true);
+  const blocked = await checkRateLimit(policy, identifier);
+  expect(blocked.allowed).toBe(false); expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+});
 
 describe("checkRateLimit", () => {
   it("allows five login attempts and blocks the sixth", async () => {

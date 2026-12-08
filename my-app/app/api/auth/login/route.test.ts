@@ -4,6 +4,7 @@ import { POST } from "./route";
 import { checkRateLimit } from "@/src/lib/rate-limit/check-rate-limit";
 import { authenticateUser } from "@/src/lib/auth/authenticate-user";
 import { createSession } from "@/src/lib/auth/create-session";
+import { StaleCredentialsError, UnverifiedEmailError } from '@/src/lib/auth/errors';
 
 vi.mock("@/src/lib/rate-limit/client-identifier", () => ({
   getClientIdentifier: vi.fn(() => "test-client"),
@@ -22,6 +23,29 @@ vi.mock("@/src/lib/auth/create-session", () => ({
 }));
 
 describe("POST /api/auth/login", () => {
+  it('rejects an old-password login that lost the race to reset without exposing its internal hash', async () => {
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: true, remaining: 1, retryAfterSeconds: 0 });
+    vi.mocked(authenticateUser).mockResolvedValueOnce({ userId: 1, email: 'fixture@example.invalid', passwordHash: 'fixture-private-hash' });
+    vi.mocked(createSession).mockRejectedValueOnce(new StaleCredentialsError());
+    const response = await POST(new NextRequest('http://localhost:3000/api/auth/login', {
+      method: 'POST', headers: { Origin: 'http://localhost:3000' },
+      body: JSON.stringify({ email: 'fixture@example.invalid', password: 'OriginalPassword123!' }),
+    }));
+    expect(response.status).toBe(401); expect(response.headers.get('set-cookie')).toBeNull();
+    expect(await response.json()).toEqual({ error: 'Invalid email or password' });
+  });
+  it('returns an actionable unverified code without a session after correct credentials', async () => {
+    vi.stubEnv('APP_ORIGIN', 'http://localhost:3000');
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: true, remaining: 1, retryAfterSeconds: 0 });
+    vi.mocked(authenticateUser).mockRejectedValueOnce(new UnverifiedEmailError());
+    const response = await POST(new NextRequest('http://localhost:3000/api/auth/login', {
+      method: 'POST', headers: { Origin: 'http://localhost:3000' },
+      body: JSON.stringify({ email: 'fixture@example.invalid', password: 'fixture-password' }),
+    }));
+    expect(response.status).toBe(403); expect(response.headers.get('set-cookie')).toBeNull();
+    expect((await response.json()).code).toBe('EMAIL_UNVERIFIED');
+    expect(createSession).not.toHaveBeenCalled();
+  });
   beforeEach(() => {
     vi.stubEnv("APP_ORIGIN", "http://localhost:3000");
     vi.clearAllMocks();
@@ -155,6 +179,7 @@ describe("POST /api/auth/login", () => {
     const mockUser = {
       userId: 123,
       email: "test@example.com",
+      passwordHash: 'fixture-hash',
     };
 
     vi.mocked(authenticateUser).mockResolvedValueOnce(mockUser);
@@ -190,7 +215,7 @@ describe("POST /api/auth/login", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual({
       message: "Login successful",
-      user: mockUser,
+      user: { userId: mockUser.userId, email: mockUser.email },
     });
 
     expect(authenticateUser).toHaveBeenCalledWith(
@@ -198,7 +223,7 @@ describe("POST /api/auth/login", () => {
       "TestPassword123!"
     );
 
-    expect(createSession).toHaveBeenCalledWith(123);
+    expect(createSession).toHaveBeenCalledWith(123, mockUser.passwordHash);
 
     const cookie = response.cookies.get("session");
 

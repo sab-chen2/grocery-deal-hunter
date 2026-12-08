@@ -75,3 +75,19 @@ jobs:
 
       - name: Build production application
         run: npm run build
+
+      - name: Package standalone application
+        run: npm run package:standalone
+
+      - name: Smoke production standalone artifact
+        run: npm run test:standalone
+
+      - name: Archive Linux artifact
+        run: cd build/standalone && zip -qr ../groceryhunter-linux.zip .
+
+      - name: Upload validated artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: groceryhunter-linux
+          path: my-app/build/groceryhunter-linux.zip
+          retention-days: 7

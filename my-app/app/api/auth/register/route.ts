@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { registerSchema } from "@/src/lib/validation/register";
 import { hashPassword } from "@/src/lib/auth/password";
-import { createUser } from "@/src/lib/auth/register-user";
+import { registerUnverifiedUser } from "@/src/lib/auth/email-verification";
+import { deliverVerificationEmail, getVerificationOrigin } from "@/src/lib/auth/verification-email";
 import { isDuplicateEmailError } from "@/src/lib/auth/errors";
 import { checkRateLimit } from "@/src/lib/rate-limit/check-rate-limit";
 import { getClientIdentifier } from "@/src/lib/rate-limit/client-identifier";
@@ -10,10 +11,11 @@ import { validateOrigin } from "@/src/lib/security/validate-origin";
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
 };
+export const maxDuration = 90;
 
 const REGISTRATION_RESPONSE = {
   message:
-    "Registration request processed. If eligible, an account may have been created.",
+    "Registration request processed. If eligible, check your email to verify your account.",
 };
 
 export async function POST(request: NextRequest) {
@@ -79,9 +81,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    getVerificationOrigin();
     const passwordHash = await hashPassword(result.data.password);
 
-    await createUser(result.data.email, passwordHash);
+    const verification = await registerUnverifiedUser(result.data.email, passwordHash);
+    after(() => deliverVerificationEmail(verification));
 
     return NextResponse.json(
       REGISTRATION_RESPONSE,
