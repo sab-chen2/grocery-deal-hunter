@@ -15,6 +15,16 @@ Do not begin the next mission without explicit approval.
 
 Only mark tasks as completed after verifying their implementation.
 
+## Deployment Mission - Fixie SOCKS for Vercel Preview
+
+Status: IN PROGRESS. The branch adds optional SOCKS5 connections to both PostgreSQL
+clients. Local lint, typecheck, production build, 120 frontend tests and 219 auth tests
+passed. A temporary local authenticated SOCKS proxy confirmed Azure TLS connectivity,
+Prisma health and all 285 seeded offers, and a read-only query through the rate-limit client.
+
+Preview deployment and acceptance are pending. Configure the Fixie secret and allowlist
+in Azure, then verify health, simulated pricing and staging sign-in before Production.
+
 ## Deployment Mission - Vercel Integration Assessment
 
 Status: ASSESSED; implementation/provisioning NOT AUTHORIZED. App hosting target is

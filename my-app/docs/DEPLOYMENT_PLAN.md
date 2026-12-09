@@ -29,6 +29,22 @@ firewall rules. Never solve access by allowing all IPs.
 [Static IPs](https://vercel.com/docs/networking/static-ips),
 [Azure firewall](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-firewall-rules).
 
+## Fixie SOCKS for Vercel previews
+
+1. Link the [Fixie SOCKS Vercel integration](https://usefixie.com/documentation/vercel)
+   to the trusted Preview environment. Set its server-side `FIXIE_SOCKS_HOST`, keep
+   the Azure `DATABASE_URL` hostname, and set `APP_ORIGIN` to the exact preview origin
+   used for auth checks.
+2. Add each outbound IP shown by Fixie as a separate single-address firewall rule on
+   the Azure PostgreSQL server. Use each address for both the start and end of its rule.
+3. Deploy a preview. Check that `/api/health` returns `{"status":"ok","db":"ok"}`,
+   `/api/pricing?zip=11201&radius=1` returns `simulated-v1`, and a designated staging
+   account can sign in from the same origin. Review proxy usage before promoting.
+
+With `FIXIE_SOCKS_HOST` set, Prisma and the rate-limit client both use SOCKS5 and verify
+PostgreSQL's TLS certificate. Leaving it unset keeps direct connections for local
+development and CI. Migrations are run separately from the deployment.
+
 ## Compatibility and blockers
 
 - Node 26 is supported; Vercel chooses its 26.x patch. Keep local 26.4.0 and engines
